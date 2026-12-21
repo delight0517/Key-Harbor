@@ -102,7 +102,7 @@ GlobalPress(dst) {
         SendHangul()
         return
     }
-    if dst = "START"
+    if dst = "START" || dst = "BLOCK"
         return
     counts := app["globalCounts"]
     if counts.Has(dst)
@@ -115,7 +115,7 @@ GlobalPress(dst) {
 
 GlobalRelease(dst, allowStart := true) {
     global app
-    if dst = "HANGUL"
+    if dst = "HANGUL" || dst = "BLOCK"
         return
     if dst = "START" {
         if allowStart {

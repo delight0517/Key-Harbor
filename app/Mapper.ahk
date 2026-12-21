@@ -22,6 +22,7 @@ class TestInterception {
     }
 }
 global HarborData := EnvGet("LOCALAPPDATA") "\KeyHarbor"
+global agentTest := A_Args.Length && A_Args[1] = "--agent-test" && EnvGet("KEYHARBOR_TEST_MODE") = "1"
 DirCreate(HarborData)
 global app := Map()
 app["ahi"] := 0
@@ -79,13 +80,19 @@ if app["demo"] {
     app["selected"] := "A:preview"
 }
 BuildUI()
+if agentTest
+    app["gui"].Hide()
 if !app["demo"]
     RegisterRaw()
 RefreshDevices()
 OnExit(Shutdown)
+if !app["demo"] && (!A_Args.Length || agentTest)
+    SetTimer(ProcessAgentRequests, 400)
 if !A_Args.Length {
     StartUpdateChecks()
-    if app["globalCapsAllowed"]
+    if IniRead(HarborData "\Settings.ini", "Mapping", "AutoStart", "0") = "1"
+        SetTimer(AgentAutoStart, -150)
+    else if app["globalCapsAllowed"]
         SetTimer(StartAutomaticCaps, -100)
 }
 if A_Args.Length && A_Args[1] = "--ime-settings"
@@ -231,7 +238,7 @@ LoadProfiles() {
             name := IniRead(path, "Profile", "Name", "기본")
             user := IniRead(path, "Profile", "User", "로컬 사용자")
             template := ReadRules(path, "Rules")
-            if !template.Count
+            if !template.Count && IniRead(path, "Profile", "ExplicitRules", "0") != "1"
                 template := DefaultRules()
             if IniRead(path, "Profile", "DeviceCount", "") = "" && !template.Has("1D+38+39") {
                 hasStart := false
@@ -325,6 +332,7 @@ WriteProfile(id) {
     IniWrite(p["name"], temp, "Profile", "Name")
     IniWrite(p["user"], temp, "Profile", "User")
     IniWrite(p["devices"].Count, temp, "Profile", "DeviceCount")
+    IniWrite("1", temp, "Profile", "ExplicitRules")
     for src, dst in p["template"]
         IniWrite(dst, temp, "Rules", src)
     IniWrite(p.Has("trigger") ? p["trigger"] : "", temp, "Layer", "Trigger")
@@ -349,7 +357,7 @@ ValidSource(src) {
         return false
     return true
 }
-ValidAction(dst) => dst = "HANGUL" || dst = "START" || RegExMatch(dst, "^[0-9A-F]{2,3}$")
+ValidAction(dst) => dst = "HANGUL" || dst = "START" || dst = "BLOCK" || RegExMatch(dst, "^[0-9A-F]{2,3}$")
 Hex(code) => Format("{:02X}", code)
 IsMod(code) => code = "1D" || code = "11D" || code = "38" || code = "138" || code = "2A" || code = "36" || code = "15B" || code = "15C"
 Chord(code, down) {
@@ -376,6 +384,8 @@ KeyLabel(code) {
     return app["keys"].Has(code) ? app["keys"][code] : "SC " code
 }
 ActionLabel(dst) {
+    if dst = "BLOCK"
+        return "키 비활성화"
     if dst = "HANGUL"
         return "한/영 전환"
     if dst = "START"
@@ -384,6 +394,7 @@ ActionLabel(dst) {
 }
 #Include HarborMapping.ahk
 #Include MouseReverse.ahk
+#Include AgentBridge.ahk
 #Include VisualUI.ahk
 UpdateProfiles() {
     global app
@@ -1075,7 +1086,7 @@ ActiveEvent(id, code, state) {
             down.Delete(key)
     }
 }
-IsKeyAction(dst) => dst != "HANGUL" && dst != "START"
+IsKeyAction(dst) => dst != "HANGUL" && dst != "START" && dst != "BLOCK"
 SendScan(id, dst, state) {
     global app
     try app["ahi"].SendKeyEvent(id, Integer("0x" dst), state)
@@ -1086,7 +1097,7 @@ PressAction(id, dst) {
         SendHangul()
         return
     }
-    if dst = "START"
+    if dst = "START" || dst = "BLOCK"
         return
     counts := app["counts"]
     if counts.Has(dst)
@@ -1105,7 +1116,7 @@ ReleaseAction(dst, allowStart, id := 0) {
         }
         return
     }
-    if dst = "HANGUL"
+    if dst = "HANGUL" || dst = "BLOCK"
         return
     counts := app["counts"]
     if !counts.Has(dst)

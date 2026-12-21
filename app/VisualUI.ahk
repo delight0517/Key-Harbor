@@ -1,6 +1,6 @@
 ﻿BuildUI() {
     global app
-    g := Gui("-MaximizeBox", "Key Harbor 0.3.4 · 키보드 작업실")
+    g := Gui("-MaximizeBox", "Key Harbor 0.4.0 · 키보드 작업실")
     app["gui"] := g
     g.BackColor := "E9E6E1"
     g.MarginX := 0, g.MarginY := 0
@@ -17,7 +17,7 @@
         }
     }
     g.SetFont("s15 Bold cFFFFFF", "Segoe UI")
-    g.AddText("x74 y15 w170 h38 Background292B2F +0x200", "Key Harbor 0.3.4")
+    g.AddText("x74 y15 w170 h38 Background292B2F +0x200", "Key Harbor 0.4.0")
     g.SetFont("s10 cB9CBE5")
     app["keyboardTab"] := StudioButton(g, "x250 y19 w110 h34", "키보드", "68DBC0", "18263D", (*) => ShowDevicePage("keyboard"))
     app["mouseTab"] := StudioButton(g, "x370 y19 w110 h34", "마우스", "39465A", "F1F6FA", (*) => ShowDevicePage("mouse"))
@@ -513,7 +513,7 @@ BuildKeycodePanel(g) {
         ["이동 키", "147 148 149 14B 14D 14F 150 151 152 153"],
         ["기능 키", "3B 3C 3D 3E 3F 40 41 42 43 44 57 58"],
         ["숫자 패드", "45 135 37 4A 47 48 49 4E 4B 4C 4D 4F 50 51 11C 52 53"],
-        ["특수 동작", "HANGUL START"]
+        ["특수 동작", "HANGUL START BLOCK"]
     ]
     for index, group in groups {
         label := group[1]
@@ -524,7 +524,7 @@ BuildKeycodePanel(g) {
             x := 210 + Mod(i-1, 12)*65
             y := 487 + Floor((i-1)/12)*41
             g.SetFont("s9 Norm cF3F0EB", "Segoe UI")
-            labelText := code = "HANGUL" || code = "START" ? ActionLabel(code) : VisualKeyName(code)
+            labelText := code = "HANGUL" || code = "START" ? ActionLabel(code) : (code = "BLOCK" ? "비활성" : VisualKeyName(code))
             ctrl := g.AddText("x" x " y" y " w60 h36 +0x100 +Center +0x200 Background393C42", labelText)
             RoundStudioControl(ctrl, 8)
             app["dragActions"][ctrl.Hwnd] := code

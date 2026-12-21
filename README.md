@@ -7,6 +7,11 @@ driver. Device-specific mapping requires optional external components.
 
 [한국어 안내](#한국어)
 
+## AI agent integration
+
+Key Harbor 0.4.0 includes a local stdio MCP server. See [MCP setup and examples](MCP.md)
+for Codex configuration, supported operations, and ChatGPT Team limitations.
+
 ## Run from source
 
 1. Install [AutoHotkey v2](https://www.autohotkey.com/) for Windows.

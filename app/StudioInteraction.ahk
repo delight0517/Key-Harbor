@@ -55,7 +55,26 @@ DrawStudioControl(wParam, item, msg, parent) {
     length := DllCall("GetWindowTextLengthW", "Ptr", hwnd, "Int")
     label := Buffer((length+1)*2, 0)
     DllCall("GetWindowTextW", "Ptr", hwnd, "Ptr", label, "Int", length+1)
-    DllCall("DrawTextW", "Ptr", dc, "Ptr", label, "Int", length, "Ptr", rect, "UInt", 0x825)
+    if style.Has("physical") && style["physical"] != "" {
+        mainRect := Buffer(16), subRect := Buffer(16)
+        DllCall("RtlMoveMemory", "Ptr", mainRect, "Ptr", rect, "UPtr", 16)
+        DllCall("RtlMoveMemory", "Ptr", subRect, "Ptr", rect, "UPtr", 16)
+        height := NumGet(rect, 12, "Int") - NumGet(rect, 4, "Int")
+        NumPut("Int", NumGet(rect,4,"Int") + 1, mainRect, 4)
+        NumPut("Int", NumGet(rect,4,"Int") + Round(height * 0.57), mainRect, 12)
+        NumPut("Int", NumGet(rect,4,"Int") + Round(height * 0.57), subRect, 4)
+        DllCall("DrawTextW", "Ptr", dc, "Ptr", label, "Int", length, "Ptr", mainRect, "UInt", 0x829)
+        smallFont := DllCall("CreateFontW", "Int", -11, "Int", 0, "Int", 0, "Int", 0, "Int", 400, "UInt", 0, "UInt", 0, "UInt", 0, "UInt", 1, "UInt", 0, "UInt", 0, "UInt", 0, "UInt", 0, "Str", "Segoe UI", "Ptr")
+        previousFont := smallFont ? DllCall("SelectObject", "Ptr", dc, "Ptr", smallFont, "Ptr") : 0
+        DllCall("SetTextColor", "Ptr", dc, "UInt", StudioRGB("526783"))
+        physical := style["physical"]
+        DllCall("DrawTextW", "Ptr", dc, "Str", physical, "Int", -1, "Ptr", subRect, "UInt", 0x829)
+        if previousFont
+            DllCall("SelectObject", "Ptr", dc, "Ptr", previousFont)
+        if smallFont
+            DllCall("DeleteObject", "Ptr", smallFont)
+    } else
+        DllCall("DrawTextW", "Ptr", dc, "Ptr", label, "Int", length, "Ptr", rect, "UInt", 0x825)
     if oldFont
         DllCall("SelectObject", "Ptr", dc, "Ptr", oldFont)
     return 1

@@ -346,10 +346,12 @@ VisualKeyName(code) {
         case "11C": return "Num ↵"
         case "47", "48", "49", "4B", "4C", "4D", "4F", "50", "51", "52", "53":
             return Map("47","Num 7","48","Num 8","49","Num 9","4B","Num 4","4C","Num 5","4D","Num 6","4F","Num 1","50","Num 2","51","Num 3","52","Num 0","53","Num .")[code]
-        case "1D", "11D": return "Ctrl"
-        case "2A", "36": return "Shift"
-        case "15B", "15C": return "Win"
-        case "38": return "Alt"
+        case "1D": return "Left Ctrl"
+        case "2A": return "Left Shift"
+        case "36": return "Right Shift"
+        case "15B": return "Left Win"
+        case "15C": return "Right Win"
+        case "38": return "Left Alt"
         case "138": return "Right Alt"
         case "11D": return "Right Ctrl"
         case "0F": return "Tab"
@@ -376,7 +378,13 @@ PaintKeyboard() {
         return
     chosen := app["visualSelected"]
     for code, ctrl in app["keyControls"] {
-        mapped := VisualRules().Has(code)
+        rules := VisualRules()
+        mapped := rules.Has(code)
+        dst := mapped ? rules[code] : code
+        mapped := mapped && dst != code
+        label := VisualOutputName(dst)
+        physical := mapped ? VisualKeyName(code) : ""
+        StudioKeyLabel(ctrl, label, physical)
         color := app.Has("dragHover") && code = app["dragHover"] ? "68DBC0" : code = app["visualPulse"] ? "69D2B4" : code = chosen ? "E8BDA9" : mapped ? "C1D8CE" : "F3F0EB"
         if app["keyColors"][code] != color {
             app["keyColors"][code] := color
@@ -386,6 +394,26 @@ PaintKeyboard() {
     rules := VisualRules()
     dst := rules.Has(chosen) ? rules[chosen] : chosen
     app["visualTitle"].Text := VisualKeyName(chosen) "  →  " ActionLabel(dst)
+}
+VisualOutputName(dst) {
+    if InStr(dst, "+") {
+        label := ""
+        for part in StrSplit(dst, "+")
+            label .= (label = "" ? "" : " + ") VisualOutputName(part)
+        return label
+    }
+    if dst = "BLOCK" || dst = "HANGUL" || dst = "START"
+        return ActionLabel(dst)
+    return VisualKeyName(dst)
+}
+StudioKeyLabel(ctrl, label, physical) {
+    global studioStyles
+    style := studioStyles[ctrl.Hwnd]
+    if style.Has("physical") && style["physical"] = physical && ctrl.Text = label
+        return
+    style["physical"] := physical
+    ctrl.Text := label
+    DllCall("InvalidateRect", "Ptr", ctrl.Hwnd, "Ptr", 0, "Int", false)
 }
 ApplyVisualAction(code, dst) {
     global app

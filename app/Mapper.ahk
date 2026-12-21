@@ -164,6 +164,19 @@ OfflineEditorTest() {
         AssertTest(app["numControls"].Has("4C"), "full-size number pad")
         ApplyVisualAction("3A", "138")
         AssertTest(app["template"]["3A"] = "138", "offline assignment")
+        AssertTest(app["keyControls"]["3A"].Text = "Right Alt", "mapped key label")
+        RestoreVisual()
+        AssertTest(app["keyControls"]["3A"].Text = "Caps Lock", "restored key label")
+        ApplyVisualAction("3A", "138")
+        app["viewLayer"] := true
+        PaintKeyboard()
+        AssertTest(app["keyControls"]["3A"].Text = "Caps Lock", "independent layer label")
+        ApplyVisualAction("3A", "1D+30")
+        AssertTest(app["keyControls"]["3A"].Text = "Left Ctrl + B", "chord label")
+        RestoreVisual()
+        app["viewLayer"] := false
+        PaintKeyboard()
+        AssertTest(app["keyControls"]["3A"].Text = "Right Alt", "base layer preserved")
         SaveProfile()
         path := profileDir "\" app["profile"] ".ini"
         AssertTest(IniRead(path, "Rules", "3A") = "138", "offline save")

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
@@ -33,7 +33,7 @@ internal static class Setup {
     static void Register() {
         using (var key = Registry.CurrentUser.CreateSubKey(RegistryPath)) {
             key.SetValue("DisplayName", "Key Harbor");
-            key.SetValue("DisplayVersion", "0.3.0");
+            key.SetValue("DisplayVersion", "0.3.1");
             key.SetValue("InstallLocation", Root);
             key.SetValue("UninstallString", "\"" + Path.Combine(Root, "Uninstall.exe") + "\" --uninstall");
             key.SetValue("NoModify", 1, RegistryValueKind.DWord);

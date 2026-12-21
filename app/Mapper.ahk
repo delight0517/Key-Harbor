@@ -143,7 +143,7 @@ InitKeys() {
     }
 }
 DefaultRules() {
-    return Map("3A","HANGUL","38","1D","15B","38","15C","38","1D+38+39","START")
+    return Map("3A","138","38","1D","15B","38","15C","38","1D+38+39","START")
 }
 LoadProfiles() {
     global app, profileDir
@@ -825,8 +825,12 @@ ToggleMapping(*) {
         }
         if (rawCount && !ahiCount) || !app["devices"].Count {
             if !app["globalCapsAllowed"] {
-                SetNotice("설정에서 전역 매핑을 허용하세요.")
-                return
+                if MsgBox("전역 매핑은 모든 키보드에 적용됩니다. 지금 허용할까요?", "전역 매핑 허용", "YesNo Icon!") != "Yes" {
+                    SetNotice("전역 매핑을 시작하지 않았습니다.")
+                    return
+                }
+                app["globalCapsAllowed"] := true
+                IniWrite("1", HarborData "\Settings.ini", "IME", "GlobalCaps")
             }
             if rawCount {
                 connected := Map()
@@ -1170,7 +1174,7 @@ SelfTest() {
         ValidAction("HANGUL"),
         ValidAction("START"),
         !ValidAction("unknown"),
-        DefaultRules()["3A"] = "HANGUL",
+        DefaultRules()["3A"] = "138",
         DefaultRules()["38"] = "1D",
         Chord("15B", Map("38",true)) = "38+15B",
         KeyLabel("148") = "위",

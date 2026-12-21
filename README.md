@@ -18,6 +18,12 @@ that key. You can also drag between keys on the keyboard, or select a target
 key and click an action button. Save the profile, then start mapping.
 The effect of Right Alt on language switching depends on your Windows layout.
 
+The virtual keyboard can be edited without connecting a keyboard. Choose
+Basic, TKL, or Full-size under Layout, select a key, and pick a keycode category below.
+The virtual profile stores the mapping locally. Starting global mapping
+applies it to connected keyboards after permission is granted. Per-device
+mapping requires the optional device components.
+
 For optional device-specific mapping, obtain the appropriate licenses first.
 The wrapper source is included. Place the separately licensed binaries in `app/Lib`,
 including
@@ -68,6 +74,9 @@ Windows에 AutoHotkey v2를 설치하고 `app/Mapper.ahk`를 실행하세요.
 키끼리 드래그하거나 대상 키를 선택한 뒤 동작 버튼을 눌러도 됩니다.
 프로필을 저장하고 매핑을 시작하세요. Right Alt의 한영 전환 여부는
 Windows 키보드 배열에 따라 달라집니다.
+키보드를 연결하지 않고 가상 키보드에서 기본 또는 TKL 배열을 선택하고
+또는 풀사이즈 배열을 선택하고 아래 분류별 키코드를 지정할 수 있습니다. 전역 매핑을 시작하면 허용 후
+연결된 키보드에 적용됩니다. 장치별 매핑에는 별도 구성 요소가 필요합니다.
 장치별 매핑은 라이선스를 확인한 후 AutoHotInterception의 v2 래퍼와
 의존 파일을 `app/Lib`에 배치하고 드라이버를 별도로 설치하세요.
 필요한 파일은 위 영문 안내를 참고하세요.

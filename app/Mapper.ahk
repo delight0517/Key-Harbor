@@ -95,7 +95,33 @@ if A_Args.Length && (A_Args[1] = "--smoke-test" || A_Args[1] = "--gui-test")
     SetTimer(SmokeTest, -1000)
 if A_Args.Length && A_Args[1] = "--mapping-test"
     SetTimer(MappingTest, -100)
+if A_Args.Length && A_Args[1] = "--editor-test"
+    SetTimer(OfflineEditorTest, -100)
 return
+
+OfflineEditorTest() {
+    global app, profileDir
+    try {
+        AssertTest(app["selected"] = "", "offline selection")
+        SelectCodeGroup("이동 키")
+        AssertTest(app["groupButtons"].Has("이동 키"), "navigation category")
+        app["layoutView"].Choose(1), RenderKeyboardLayout()
+        app["layoutView"].Choose(2), RenderKeyboardLayout()
+        AssertTest(app["navControls"].Has("148"), "TKL arrow key")
+        app["layoutView"].Choose(3), RenderKeyboardLayout()
+        AssertTest(app["numControls"].Has("4C"), "full-size number pad")
+        ApplyVisualAction("3A", "138")
+        AssertTest(app["template"]["3A"] = "138", "offline assignment")
+        SaveProfile()
+        path := profileDir "\" app["profile"] ".ini"
+        AssertTest(IniRead(path, "Rules", "3A") = "138", "offline save")
+        FileAppend("Offline editor test passed`n", "*")
+        ExitApp(0)
+    } catch as e {
+        FileAppend("Offline editor test failed: " e.Message "`n", "*")
+        ExitApp(1)
+    }
+}
 
 ProbeDriver() {
     try {
@@ -138,6 +164,12 @@ InitKeys() {
     global app
     keys := app["keys"]
     for pair in ["01|Esc","02|1","03|2","04|3","05|4","06|5","07|6","08|7","09|8","0A|9","0B|0","0C|-","0D|=","0E|Backspace","0F|Tab","10|Q","11|W","12|E","13|R","14|T","15|Y","16|U","17|I","18|O","19|P","1A|[","1B|]","1C|Enter","1D|왼쪽 Ctrl","1E|A","1F|S","20|D","21|F","22|G","23|H","24|J","25|K","26|L","27|;","28|apostrophe","29|Grave","2A|왼쪽 Shift","2B|Backslash","2C|Z","2D|X","2E|C","2F|V","30|B","31|N","32|M","33|,","34|.","35|/","36|오른쪽 Shift","38|왼쪽 Alt","39|Space","3A|Caps Lock","3B|F1","3C|F2","3D|F3","3E|F4","3F|F5","40|F6","41|F7","42|F8","43|F9","44|F10","57|F11","58|F12","11D|오른쪽 Ctrl","138|오른쪽 Alt","147|Home","148|위","149|Page Up","14B|왼쪽","14D|오른쪽","14F|End","150|아래","151|Page Down","152|Insert","153|Delete","15B|왼쪽 Windows","15C|오른쪽 Windows"] {
+        parts := StrSplit(pair, "|")
+        keys[parts[1]] := parts[2]
+    }
+    for pair in ["45|Num Lock","135|Num /","37|Num *","4A|Num -","4E|Num +","11C|Num Enter",
+        "47|Num 7","48|Num 8","49|Num 9","4B|Num 4","4C|Num 5","4D|Num 6",
+        "4F|Num 1","50|Num 2","51|Num 3","52|Num 0","53|Num ."] {
         parts := StrSplit(pair, "|")
         keys[parts[1]] := parts[2]
     }
@@ -270,9 +302,6 @@ IsArrow(code) => code = "148" || code = "14B" || code = "14D" || code = "150"
 ValidSource(src) {
     if !RegExMatch(src, "^[0-9A-F]{2,3}(\+[0-9A-F]{2,3})*$")
         return false
-    for code in StrSplit(src, "+")
-        if IsArrow(code)
-            return false
     return true
 }
 ValidAction(dst) => dst = "HANGUL" || dst = "START" || RegExMatch(dst, "^[0-9A-F]{2,3}$")
@@ -338,7 +367,7 @@ RefreshRules() {
 }
 UpdateDeviceChoices() {
     global app
-    dd := app["deviceDD"], labels := [], ids := [], chosen := 1
+    dd := app["deviceDD"], labels := ["가상 키보드 · 오프라인 편집"], ids := [""], chosen := 1
     for key, dev in app["devices"] {
         ids.Push(key), labels.Push(dev["name"] (dev["kind"] = "R" ? " · 감지 전용" : ""))
         if key = app["selected"]
@@ -346,18 +375,13 @@ UpdateDeviceChoices() {
     }
     dd.Delete()
     app["deviceIds"] := ids
-    if ids.Length {
-        dd.Add(labels), dd.Choose(chosen)
-        app["selected"] := ids[chosen]
-        app["rules"] := app["devices"][app["selected"]]["rules"]
-    } else {
-        dd.Add(["연결한 키보드 없음"]), dd.Choose(1)
-        app["selected"] := "", app["rules"] := app["template"]
-    }
+    dd.Add(labels), dd.Choose(chosen)
+    app["selected"] := ids[chosen]
+    app["rules"] := app["selected"] = "" ? app["template"] : app["devices"][app["selected"]]["rules"]
     if app["selected"] != "" && app["devices"][app["selected"]]["kind"] = "R"
         app["deviceStatus"].Text := "●  감지 전용 · 전역 Caps Lock은 설정 메뉴에서 허용할 수 있습니다."
     else
-        app["deviceStatus"].Text := "●  프로필 장치 " ids.Length "개"
+        app["deviceStatus"].Text := app["selected"] = "" ? "●  오프라인 편집 · 장치 연결 없이 키 선택과 저장 가능" : "●  프로필 장치 " (ids.Length-1) "개"
 }
 RequireSelected() {
     global app
@@ -498,8 +522,6 @@ DeleteRule(*) {
     RefreshRules()
 }
 RuleDialog(source, preset := false) {
-    if !RequireSelected()
-        return
     global app
     StopMode()
     d := Gui("+Owner" app["gui"].Hwnd " -MaximizeBox", "키 매핑 편집")
@@ -680,7 +702,7 @@ DeviceChanged(*) {
         return
     key := app["deviceIds"][app["deviceDD"].Value]
     app["selected"] := key
-    app["rules"] := app["devices"][key]["rules"]
+    app["rules"] := key = "" ? app["template"] : app["devices"][key]["rules"]
     RefreshRules()
 }
 ResolveId(key) {
@@ -823,7 +845,7 @@ ToggleMapping(*) {
             } else
                 ahiCount += 1
         }
-        if (rawCount && !ahiCount) || !app["devices"].Count {
+        if app["selected"] = "" || (rawCount && !ahiCount) || !app["devices"].Count {
             if !app["globalCapsAllowed"] {
                 if MsgBox("전역 매핑은 모든 키보드에 적용됩니다. 지금 허용할까요?", "전역 매핑 허용", "YesNo Icon!") != "Yes" {
                     SetNotice("전역 매핑을 시작하지 않았습니다.")
@@ -832,7 +854,7 @@ ToggleMapping(*) {
                 app["globalCapsAllowed"] := true
                 IniWrite("1", HarborData "\Settings.ini", "IME", "GlobalCaps")
             }
-            if rawCount {
+            if rawCount && app["selected"] != "" {
                 connected := Map()
                 for handle, path in RawKeyboards()
                     connected[path] := true
@@ -1179,8 +1201,8 @@ SelfTest() {
         Chord("15B", Map("38",true)) = "38+15B",
         KeyLabel("148") = "위",
         !DefaultRules().Has("148"),
-        !ValidSource("148"),
-        !ValidSource("38+14B"),
+        ValidSource("148"),
+        ValidSource("38+14B"),
         DefaultRules()["1D+38+39"] = "START",
         Chord("38", Map("64",true)) = "64+38",
         CloneDevices(Map("A:test",Map("rules",Map("3A","HANGUL"))))["A:test"]["rules"]["3A"] = "HANGUL"
@@ -1196,6 +1218,8 @@ SelfTest() {
 StartAutomaticCaps() {
     global app
     if !app["globalCapsAllowed"] || app["mode"] != "off"
+        return
+    if app["devices"].Count
         return
     for key, dev in app["devices"]
         if dev["kind"] = "A"

@@ -1,4 +1,4 @@
-# Key Harbor
+﻿# Key Harbor
 
 Windows keyboard mapping and mouse scrolling utility built with AutoHotkey v2.
 Configure mapping profiles, keyboard layers, Korean IME switching and vertical
@@ -11,6 +11,15 @@ driver. Device-specific mapping requires optional external components.
 
 Key Harbor 0.4.0 includes a local stdio MCP server. See [MCP setup and examples](MCP.md)
 for Codex configuration, supported operations, and ChatGPT Team limitations.
+
+## Mouse scrolling
+
+Open the Mouse tab to set wheel speed from 25% to 200%. The same multiplier
+applies to vertical and horizontal wheel events. Each axis can be reversed
+independently. Save applies the settings to all applications for the current
+Windows user while Key Harbor is running. Settings are stored in
+`%LOCALAPPDATA%\KeyHarbor\Settings.ini`. Restore defaults selects 100% and
+turns both reversals off. Save to apply the restored values.
 
 ## Run from source
 

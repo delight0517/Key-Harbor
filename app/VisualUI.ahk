@@ -4,10 +4,10 @@
     OnMessage(0x2B, DrawStudioControl, 10)
     g := Gui("-MaximizeBox", "Key Harbor 0.4.1 · 키보드 작업실")
     app["gui"] := g
-    g.BackColor := "E9E6E1"
+    g.BackColor := "EAF0F5"
     g.MarginX := 0, g.MarginY := 0
     g.OnEvent("Close", CloseStudio)
-    g.AddText("x0 y0 w1028 h72 Background292B2F")
+    g.AddText("x0 y0 w1028 h72 Background14243A")
     iconPath := A_ScriptDir "\KeyHarbor.ico"
     if FileExist(iconPath) {
         TraySetIcon(iconPath)
@@ -19,37 +19,37 @@
         }
     }
     g.SetFont("s15 Bold cFFFFFF", "Segoe UI")
-    g.AddText("x74 y15 w170 h38 Background292B2F +0x200", "Key Harbor 0.4.1")
+    g.AddText("x74 y15 w170 h38 Background14243A +0x200", "Key Harbor 0.4.1")
     g.SetFont("s10 cB9CBE5")
     app["keyboardTab"] := StudioButton(g, "x250 y19 w110 h34", "키보드", "68DBC0", "18263D", (*) => ShowDevicePage("keyboard"))
-    app["mouseTab"] := StudioButton(g, "x370 y19 w110 h34", "마우스", "39465A", "F1F6FA", (*) => ShowDevicePage("mouse"))
+    app["mouseTab"] := StudioButton(g, "x370 y19 w110 h34", "마우스", "31455D", "F1F6FA", (*) => ShowDevicePage("mouse"))
     g.SetFont("s10 Bold cE0E9F5")
     app["stateText"] := g.AddText("x704 y20 w296 h32 Background263E60 +Center +0x200", "●  매핑 일시 중지")
-    g.SetFont("s9 Bold c526783")
+    g.SetFont("s9 Bold c465D75")
     g.AddText("x28 y86 w410 h22", "키보드")
     g.AddText("x486 y86 w225 h22", "프로필")
     StudioButton(g, "x744 y82 w256 h24", "사용자 / 프로필 관리", "DCE6F4", "24456D", OpenProfileMenu)
-    g.SetFont("s10 c263650")
+    g.SetFont("s10 c20344C")
     app["deviceDD"] := g.AddDropDownList("x28 y111 w440 Choose1")
     app["deviceDD"].OnEvent("Change", DeviceChanged)
     app["profileDD"] := g.AddDropDownList("x486 y111 w240 Choose1")
     app["profileDD"].OnEvent("Change", SwitchProfile)
     StudioButton(g, "x744 y109 w120 h32", "장치", "DCE6F4", "24456D", OpenDeviceMenu)
     StudioButton(g, "x874 y109 w126 h32", "설정", "DCE6F4", "24456D", OpenSettingsMenu)
-    app["deviceStatus"] := g.AddText("x28 y145 w972 h20 c526783", "")
+    app["deviceStatus"] := g.AddText("x28 y145 w972 h20 c465D75", "")
     g.SetFont("s13 Bold c203756")
     g.AddText("x28 y170 w130 h26", "키 배치")
-    g.SetFont("s9 c263650", "Segoe UI")
+    g.SetFont("s9 c20344C", "Segoe UI")
     app["layerView"] := g.AddDropDownList("x165 y168 w170 Choose1", ["기본 레이어","Fn 레이어"])
     app["layerView"].OnEvent("Change", ChangeLayerView)
     StudioButton(g, "x348 y167 w130 h26", "Fn 키 설정", "DCE6F4", "24456D", LayerSettings)
-    app["mouseButton"] := StudioButton(g, "x488 y167 w150 h26", "Mouse Reverse", "DCE6F4", "24456D", MouseSettings)
-    g.SetFont("s9 c526783")
+    app["mouseButton"] := StudioButton(g, "x488 y167 w150 h26", "스크롤 설정", "DCE6F4", "24456D", MouseSettings)
+    g.SetFont("s9 c465D75")
     g.AddText("x650 y173 w65 h22", "배열")
     app["layoutView"] := g.AddDropDownList("x716 y168 w140 Choose2", ["기본 배열","TKL 배열","풀사이즈 배열"])
     app["layoutView"].OnEvent("Change", RenderKeyboardLayout)
     g.AddText("x865 y173 w135 h22 +Right", "선택 · 매핑됨")
-    g.AddText("x20 y203 w988 h238 Background303238")
+    g.AddText("x20 y203 w988 h238 Background1D3048")
     app["keyControls"] := Map()
     app["keyColors"] := Map()
     app["visualSelected"] := "3A"
@@ -69,10 +69,10 @@
             code := parts[1], units := parts.Length > 1 ? Float(parts[2]) : 1
             width := Round(units * 64)
             if code != "_" {
-                g.SetFont("s10 Norm c263650", "Segoe UI")
-                key := StudioControl(g, "x" Round(x) " y" y " w" (width - 5) " h33", VisualKeyName(code), "F3F0EB", "263650", "303238", VisualSelect.Bind(code))
+                g.SetFont("s10 Norm c20344C", "Segoe UI")
+                key := StudioControl(g, "x" Round(x) " y" y " w" (width - 5) " h33", VisualKeyName(code), "EAF2F8", "20344C", "1D3048", VisualSelect.Bind(code))
                 app["keyControls"][code] := key
-                app["keyColors"][code] := "F3F0EB"
+                app["keyColors"][code] := "EAF2F8"
             }
             x += width
         }
@@ -83,10 +83,10 @@
         ["148",1,4],["14B",0,5],["150",1,5],["14D",2,5]]
     for item in nav {
         code := item[1]
-        g.SetFont("s9 Norm c263650", "Segoe UI")
-        key := StudioControl(g, "x825 y210 w50 h33", VisualKeyName(code), "F3F0EB", "263650", "303238", VisualSelect.Bind(code))
+        g.SetFont("s9 Norm c20344C", "Segoe UI")
+        key := StudioControl(g, "x825 y210 w50 h33", VisualKeyName(code), "EAF2F8", "20344C", "1D3048", VisualSelect.Bind(code))
         app["keyControls"][code] := key
-        app["keyColors"][code] := "F3F0EB"
+        app["keyColors"][code] := "EAF2F8"
         app["navControls"][code] := item
     }
     app["numControls"] := Map()
@@ -97,10 +97,10 @@
         ["52",0,5,2,1],["53",2,5,1,1]]
     for item in num {
         code := item[1]
-        g.SetFont("s9 Norm c263650", "Segoe UI")
-        key := StudioControl(g, "x825 y210 w40 h33", VisualKeyName(code), "F3F0EB", "263650", "303238", VisualSelect.Bind(code))
+        g.SetFont("s9 Norm c20344C", "Segoe UI")
+        key := StudioControl(g, "x825 y210 w40 h33", VisualKeyName(code), "EAF2F8", "20344C", "1D3048", VisualSelect.Bind(code))
         app["keyControls"][code] := key
-        app["keyColors"][code] := "F3F0EB"
+        app["keyColors"][code] := "EAF2F8"
         app["numControls"][code] := item
     }
     RenderKeyboardLayout()
@@ -111,16 +111,22 @@
     StudioButton(g, "x28 y708 w152 h36", "물리 키 확인", "DCE6F4", "24456D", ToggleCapture)
     StudioButton(g, "x190 y708 w140 h36", "모의 입력", "DCE6F4", "24456D", SimulateVisual)
     StudioButton(g, "x650 y708 w140 h36", "저장", "DCE6F4", "24456D", SaveProfile)
-    app["toggle"] := StudioButton(g, "x800 y708 w200 h36", "매핑 시작", "146D62", "FFFFFF", ToggleMapping)
-    g.SetFont("s9 c526783", "Segoe UI")
+    app["toggle"] := StudioButton(g, "x800 y708 w200 h36", "매핑 시작", "087D73", "FFFFFF", ToggleMapping)
+    g.SetFont("s9 c465D75", "Segoe UI")
     app["notice"] := g.AddText("x28 y752 w770 h36", "키보드 연결 없이 편집할 수 있습니다. 키를 선택하고 아래 키코드를 누르세요.")
-    app["updateButton"] := StudioButton(g, "x810 y750 w190 h32", "업데이트 가능", "146D62", "FFFFFF", InstallAvailableUpdate)
+    app["updateButton"] := StudioButton(g, "x810 y750 w190 h32", "업데이트 가능", "087D73", "FFFFFF", InstallAvailableUpdate)
     app["updateButton"].Visible := false
     app["keyboardPageControls"] := []
     for hwnd, ctrl in g {
         ctrl.GetPos(, &y)
         if y >= 165 && y < 748
             app["keyboardPageControls"].Push(ctrl)
+    }
+    app["sharedKeyboardHeader"] := []
+    for hwnd, ctrl in g {
+        ctrl.GetPos(, &y)
+        if y >= 80 && y < 165
+            app["sharedKeyboardHeader"].Push(ctrl)
     }
     BuildMousePage(g)
     app["devicePage"] := "keyboard"
@@ -136,31 +142,40 @@ BuildMousePage(g) {
     before := Map()
     for hwnd, ctrl in g
         before[hwnd] := true
+    g.SetFont("s15 Bold c20344C", "Segoe UI")
+    g.AddText("x28 y101 w650 h36", "마우스 설정")
+    g.SetFont("s10 c465D75")
+    g.AddText("x28 y139 w900 h24", "Windows 사용자 전체에 적용 · 키보드 매핑과 독립적으로 동작")
     g.AddText("x20 y168 w988 h526 BackgroundF6F8FB")
-    g.AddText("x34 y184 w390 h494 Background18263D")
-    g.SetFont("s15 Bold cF1F6FA", "Segoe UI")
-    g.AddText("x54 y202 w340 h32 Background18263D", "Mouse")
+    g.AddText("x34 y184 w300 h494 Background14243A")
+    g.SetFont("s16 Bold cFFFFFF", "Segoe UI")
+    g.AddText("x54 y208 w260 h38 Background14243A", "마우스")
     g.SetFont("s10 cB9CBE5")
-    g.AddText("x54 y241 w340 h25 Background18263D", "스크롤 방향 설정")
-    g.AddPicture("x78 y268 w300 h300", A_ScriptDir "\KeyHarbor.png")
+    g.AddText("x54 y255 w260 h105 Background14243A", "휠 속도와 방향을 조정합니다. 설정은 앱이 실행되는 동안 모든 앱에 적용됩니다.")
+    g.SetFont("s10 cB9CBE5")
+    g.AddText("x54 y414 w260 h24 Background14243A", "현재 편집 배율")
+    g.SetFont("s24 Bold c68DBC0")
+    app["speedSummary"] := g.AddText("x54 y444 w260 h55 Background14243A", "100%")
     g.SetFont("s9 cB9CBE5")
-    g.AddText("x54 y590 w340 h48 Background18263D", "세로와 가로 휠 방향을 각각 조정합니다.")
-    g.SetFont("s16 Bold c18263D")
-    g.AddText("x458 y202 w500 h35 BackgroundF6F8FB", "마우스 스크롤")
-    g.SetFont("s10 c526783")
-    g.AddText("x458 y242 w500 h42 BackgroundF6F8FB", "설정은 현재 Windows 사용자에게 적용됩니다.")
-    g.SetFont("s12 Bold c263650")
-    g.AddText("x458 y313 w300 h30 BackgroundF6F8FB", "세로 스크롤 반전")
-    g.AddText("x458 y409 w300 h30 BackgroundF6F8FB", "가로 스크롤 반전")
-    g.SetFont("s9 c526783")
-    g.AddText("x458 y347 w300 h36 BackgroundF6F8FB", "위아래 휠 방향을 바꿉니다.")
-    g.AddText("x458 y443 w300 h36 BackgroundF6F8FB", "좌우 휠 방향을 바꿉니다.")
-    app["verticalSwitch"] := StudioButton(g, "x820 y319 w140 h36", "OFF", "DCE6F4", "24456D", (*) => ToggleMousePage("vertical"))
-    app["horizontalSwitch"] := StudioButton(g, "x820 y415 w140 h36", "OFF", "DCE6F4", "24456D", (*) => ToggleMousePage("horizontal"))
-    g.AddText("x458 y506 w500 h2 BackgroundDCE6F4")
-    g.SetFont("s10 c526783")
-    g.AddText("x458 y530 w500 h70 BackgroundF6F8FB", "저장하면 앱이 실행 중인 동안 선택한 휠 설정이 적용됩니다.")
-    StudioButton(g, "x800 y708 w200 h36", "마우스 설정 저장", "146D62", "FFFFFF", SaveMousePage)
+    g.AddText("x54 y562 w260 h75 Background14243A", "저장 버튼을 누르면 적용됩니다. 기본값은 100%이며 방향 반전은 꺼짐입니다.")
+    g.SetFont("s13 Bold c20344C")
+    g.AddText("x368 y194 w600 h30 BackgroundF6F8FB", "스크롤 속도")
+    g.SetFont("s10 c465D75")
+    g.AddText("x368 y230 w580 h28 BackgroundF6F8FB", "세로와 가로 휠에 같은 배율을 적용합니다.")
+    app["speedSlider"] := g.AddSlider("x368 y266 w480 h38 Range25-200 TickInterval25", 100)
+    app["speedSlider"].OnEvent("Change", ScrollSpeedChanged)
+    app["speedLabel"] := g.AddText("x864 y270 w110 h30 BackgroundF6F8FB", "100%")
+    g.AddText("x368 y315 w580 h2 BackgroundDCE6F4")
+    g.SetFont("s12 Bold c20344C")
+    g.AddText("x368 y340 w350 h28 BackgroundF6F8FB", "세로 스크롤 반전")
+    g.AddText("x368 y426 w350 h28 BackgroundF6F8FB", "가로 스크롤 반전")
+    g.SetFont("s9 c465D75")
+    g.AddText("x368 y371 w390 h24 BackgroundF6F8FB", "위아래 방향을 바꿉니다.")
+    g.AddText("x368 y457 w390 h24 BackgroundF6F8FB", "좌우 방향을 바꿉니다.")
+    app["verticalSwitch"] := StudioButton(g, "x820 y350 w140 h36", "OFF", "DCE6F4", "24456D", (*) => ToggleMousePage("vertical"))
+    app["horizontalSwitch"] := StudioButton(g, "x820 y436 w140 h36", "OFF", "DCE6F4", "24456D", (*) => ToggleMousePage("horizontal"))
+    StudioButton(g, "x368 y708 w180 h36", "기본값 복원", "DCE6F4", "24456D", ResetMouseDraft)
+    StudioButton(g, "x800 y708 w200 h36", "마우스 설정 저장", "087D73", "FFFFFF", SaveMousePage)
     for hwnd, ctrl in g {
         if !before.Has(hwnd) {
             app["mousePageControls"].Push(ctrl)
@@ -179,20 +194,27 @@ ShowDevicePage(page) {
             app["keyboardVisibility"][ctrl.Hwnd] := ctrl.Visible
             ctrl.Visible := false
         }
+        for ctrl in app["sharedKeyboardHeader"]
+            ctrl.Visible := false
+        app["speedSlider"].Value := app["scrollSpeed"]
+        ScrollSpeedChanged()
         app["mouseDraftV"] := app["mouseReverse"]
         app["mouseDraftH"] := app["mouseReverseHorizontal"]
         for ctrl in app["mousePageControls"]
             ctrl.Visible := true
         PaintMouseSwitches()
     } else {
+        for ctrl in app["sharedKeyboardHeader"]
+            ctrl.Visible := true
         for ctrl in app["mousePageControls"]
             ctrl.Visible := false
         for ctrl in app["keyboardPageControls"]
             ctrl.Visible := app["keyboardVisibility"][ctrl.Hwnd]
     }
+    app["notice"].Text := page = "mouse" ? "마우스 설정은 저장 후 앱이 실행되는 동안 적용됩니다." : "키보드 연결 없이 편집할 수 있습니다. 키를 선택하고 아래 키코드를 누르세요."
     app["devicePage"] := page
-    StudioColor(app["keyboardTab"], page = "keyboard" ? "68DBC0" : "39465A", page = "keyboard" ? "18263D" : "F1F6FA")
-    StudioColor(app["mouseTab"], page = "mouse" ? "68DBC0" : "39465A", page = "mouse" ? "18263D" : "F1F6FA")
+    StudioColor(app["keyboardTab"], page = "keyboard" ? "68DBC0" : "31455D", page = "keyboard" ? "18263D" : "F1F6FA")
+    StudioColor(app["mouseTab"], page = "mouse" ? "68DBC0" : "31455D", page = "mouse" ? "18263D" : "F1F6FA")
 }
 ToggleMousePage(axis) {
     global app
@@ -209,8 +231,23 @@ PaintMouseSwitches() {
         StudioColor(pair[1], pair[2] ? "68DBC0" : "DCE6F4", "24456D")
     }
 }
+ScrollSpeedChanged(*) {
+    global app
+    app["speedLabel"].Text := app["speedSlider"].Value "%"
+    app["speedSummary"].Text := app["speedSlider"].Value "%"
+}
+ResetMouseDraft(*) {
+    global app
+    app["speedSlider"].Value := 100
+    ScrollSpeedChanged()
+    app["mouseDraftV"] := false
+    app["mouseDraftH"] := false
+    PaintMouseSwitches()
+}
 SaveMousePage(*) {
     global app, HarborData
+    app["scrollSpeed"] := app["speedSlider"].Value
+    IniWrite(app["scrollSpeed"], HarborData "\Settings.ini", "Mouse", "ScrollSpeed")
     app["mouseReverse"] := app["mouseDraftV"]
     app["mouseReverseHorizontal"] := app["mouseDraftH"]
     IniWrite(app["mouseReverse"], HarborData "\Settings.ini", "Mouse", "ReverseVertical")
@@ -257,7 +294,7 @@ RenderKeyboardLayout(*) {
 }
 StudioButton(g, options, label, bg, fg, callback) {
     g.SetFont("s10 Bold c" fg, "Segoe UI")
-    return StudioControl(g, options, label, bg, fg, "E9E6E1", callback)
+    return StudioControl(g, options, label, bg, fg, "EAF0F5", callback)
 }
 RoundStudioControl(ctrl, radius) {
     rect := Buffer(16)
@@ -385,10 +422,10 @@ PaintKeyboard() {
         label := VisualOutputName(dst)
         physical := mapped ? VisualKeyName(code) : ""
         StudioKeyLabel(ctrl, label, physical)
-        color := app.Has("dragHover") && code = app["dragHover"] ? "68DBC0" : code = app["visualPulse"] ? "69D2B4" : code = chosen ? "E8BDA9" : mapped ? "C1D8CE" : "F3F0EB"
+        color := app.Has("dragHover") && code = app["dragHover"] ? "68DBC0" : code = app["visualPulse"] ? "69D2B4" : code = chosen ? "76D9C6" : mapped ? "A9DDD3" : "EAF2F8"
         if app["keyColors"][code] != color {
             app["keyColors"][code] := color
-            StudioColor(ctrl, color, "263650")
+            StudioColor(ctrl, color, "20344C")
         }
     }
     rules := VisualRules()
@@ -461,10 +498,10 @@ ClearVisualPulse() {
 
 BuildKeycodePanel(g) {
     global app
-    g.AddText("x20 y451 w988 h248 Background292B2F")
-    g.SetFont("s10 Bold cF3F0EB", "Segoe UI")
-    g.AddText("x34 y459 w170 h23 Background292B2F", "키코드")
-    app["visualTitle"] := g.AddText("x210 y459 w780 h23 Background292B2F", "Caps Lock")
+    g.AddText("x20 y451 w988 h248 Background14243A")
+    g.SetFont("s10 Bold cEAF2F8", "Segoe UI")
+    g.AddText("x34 y459 w170 h23 Background14243A", "키코드")
+    app["visualTitle"] := g.AddText("x210 y459 w780 h23 Background14243A", "Caps Lock")
     app["dragActions"] := Map()
     app["codeGroups"] := Map()
     app["groupButtons"] := Map()
@@ -478,15 +515,15 @@ BuildKeycodePanel(g) {
     ]
     for index, group in groups {
         label := group[1]
-        button := StudioButton(g, "x34 y" (486+(index-1)*33) " w160 h29", label, "393C42", "F3F0EB", SelectCodeGroup.Bind(label))
+        button := StudioButton(g, "x34 y" (486+(index-1)*33) " w160 h29", label, "30455D", "EAF2F8", SelectCodeGroup.Bind(label))
         app["groupButtons"][label] := button
         controls := []
         for i, code in StrSplit(group[2], " ") {
             x := 210 + Mod(i-1, 12)*65
             y := 487 + Floor((i-1)/12)*41
-            g.SetFont("s9 Norm cF3F0EB", "Segoe UI")
+            g.SetFont("s9 Norm cEAF2F8", "Segoe UI")
             labelText := code = "HANGUL" || code = "START" ? ActionLabel(code) : (code = "BLOCK" ? "비활성" : VisualKeyName(code))
-            ctrl := StudioControl(g, "x" x " y" y " w60 h36", labelText, "393C42", "F3F0EB", "292B2F", PaletteClick.Bind(code))
+            ctrl := StudioControl(g, "x" x " y" y " w60 h36", labelText, "30455D", "EAF2F8", "14243A", PaletteClick.Bind(code))
             app["dragActions"][ctrl.Hwnd] := code
             controls.Push(ctrl)
             ctrl.Visible := index = 1
@@ -501,7 +538,7 @@ SelectCodeGroup(label, *) {
         for ctrl in controls
             ctrl.Visible := name = label
         button := app["groupButtons"][name]
-        StudioColor(button, name = label ? "68574F" : "393C42", "F3F0EB")
+        StudioColor(button, name = label ? "236C70" : "30455D", "EAF2F8")
         DllCall("RedrawWindow", "Ptr", button.Hwnd, "Ptr", 0, "Ptr", 0, "UInt", 0x105)
     }
 }

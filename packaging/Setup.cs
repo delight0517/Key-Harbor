@@ -49,6 +49,27 @@ internal static class Setup {
     }
     static void Say(string message) { MessageBox.Show(message, "Key Harbor", MessageBoxButtons.OK, MessageBoxIcon.Information); }
     static bool Confirm(string message) { return MessageBox.Show(message, "Key Harbor", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes; }
+    static bool InstallOptions(out bool desktop) {
+        desktop = false;
+        using (var form = new Form()) {
+            form.Text = "Key Harbor 설치";
+            form.ClientSize = new System.Drawing.Size(380, 145);
+            form.FormBorderStyle = FormBorderStyle.FixedDialog;
+            form.StartPosition = FormStartPosition.CenterScreen;
+            form.MaximizeBox = false;
+            form.MinimizeBox = false;
+            var label = new Label { Text = "현재 사용자 계정에 Key Harbor를 설치합니다.", Left = 16, Top = 16, Width = 350 };
+            var check = new CheckBox { Text = "바탕화면에 바로가기 생성", Left = 16, Top = 48, Width = 330, Checked = false };
+            var install = new Button { Text = "설치", Left = 192, Top = 99, Width = 80, DialogResult = DialogResult.OK };
+            var cancel = new Button { Text = "취소", Left = 282, Top = 99, Width = 80, DialogResult = DialogResult.Cancel };
+            form.Controls.AddRange(new Control[] { label, check, install, cancel });
+            form.AcceptButton = install;
+            form.CancelButton = cancel;
+            if (form.ShowDialog() != DialogResult.OK) return false;
+            desktop = check.Checked;
+            return true;
+        }
+    }
     static bool Running() {
         foreach (var p in Process.GetProcessesByName("KeyHarbor")) {
             try {
@@ -76,22 +97,18 @@ internal static class Setup {
         t.InvokeMember("IconLocation", BindingFlags.SetProperty, null, link, new object[] { Path.Combine(Root, "KeyHarbor.exe") + ",0" });
         t.InvokeMember("Save", BindingFlags.InvokeMethod, null, link, null);
     }
-    static void Shortcut() {
+    static void Shortcut(bool createDesktop) {
         WriteShortcut(Menu);
         string desktop = DesktopLink();
-        if (File.Exists(desktop) && !String.Equals(Path.GetFileName(ShortcutTarget(desktop)), "KeyHarbor.exe", StringComparison.OrdinalIgnoreCase))
+        if (!createDesktop) {
+            if (!File.Exists(desktop) || !String.Equals(ShortcutTarget(desktop), Path.Combine(Root, "KeyHarbor.exe"), StringComparison.OrdinalIgnoreCase)) return;
+        }
+        if (File.Exists(desktop) && !String.Equals(ShortcutTarget(desktop), Path.Combine(Root, "KeyHarbor.exe"), StringComparison.OrdinalIgnoreCase))
             throw new IOException("같은 이름의 다른 바로가기가 있어 덮어쓰지 않았습니다.");
         WriteShortcut(desktop);
         string target = Path.Combine(Root, "KeyHarbor.exe");
         if (!String.Equals(ShortcutTarget(desktop), target, StringComparison.OrdinalIgnoreCase))
             throw new IOException("바탕화면 바로가기를 확인할 수 없습니다.");
-        foreach (string path in Directory.GetFiles(Path.GetDirectoryName(desktop), "Key Harbor *.lnk")) {
-            if (!Regex.IsMatch(Path.GetFileName(path), @"^Key Harbor \d+\.\d+\.\d+(?: Release)?\.lnk$", RegexOptions.IgnoreCase)) continue;
-            try {
-                if (String.Equals(Path.GetFileName(ShortcutTarget(path)), "KeyHarbor.exe", StringComparison.OrdinalIgnoreCase))
-                    File.Delete(path);
-            } catch (IOException) { Say("이전 바로가기를 정리하지 못했습니다.\n" + path); }
-        }
     }
     static void Register() {
         using (var key = Registry.CurrentUser.CreateSubKey(RegistryPath)) {
@@ -104,7 +121,8 @@ internal static class Setup {
         }
     }
     static void Install(bool update, bool silent) {
-        if (!update && !silent && !Confirm("Key Harbor를 현재 사용자 계정에 설치할까요?")) return;
+        bool createDesktop = false;
+        if (!update && !silent && !InstallOptions(out createDesktop)) return;
         if (update) for (int i = 0; i < 60 && Running(); i++) System.Threading.Thread.Sleep(250);
         if (Running()) throw new InvalidOperationException("Key Harbor를 종료한 후 다시 시도하세요.");
         if (Directory.Exists(Root) && !IsOwnedDirectory(Root))
@@ -132,7 +150,7 @@ internal static class Setup {
             if (Directory.Exists(Root)) { Directory.Move(Root, backup); moved = true; }
             try { Directory.Move(stage, Root); }
             catch { if (moved) Directory.Move(backup, Root); throw; }
-            Shortcut();
+            Shortcut(createDesktop);
             Register();
             CleanupOldInstallations();
         } finally {

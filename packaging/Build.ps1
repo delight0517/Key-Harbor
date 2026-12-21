@@ -74,7 +74,7 @@ try {
     $payload = Join-Path $build 'payload.zip'
     [IO.Compression.ZipFile]::CreateFromDirectory($stage, $payload)
     $setup = Join-Path $out 'KeyHarbor-Setup.exe'
-    Run-Tool $csc @('/nologo','/codepage:65001','/target:winexe','/platform:x64',"/out:$setup","/win32icon:$icon","/resource:$payload,KeyHarborPayload.zip",'/reference:System.Windows.Forms.dll','/reference:System.IO.Compression.dll','/reference:System.IO.Compression.FileSystem.dll',(Join-Path $PSScriptRoot 'Setup.cs'))
+    Run-Tool $csc @('/nologo','/codepage:65001','/target:winexe','/platform:x64',"/out:$setup","/win32icon:$icon","/resource:$payload,KeyHarborPayload.zip",'/reference:System.Windows.Forms.dll','/reference:System.Drawing.dll','/reference:System.IO.Compression.dll','/reference:System.IO.Compression.FileSystem.dll',(Join-Path $PSScriptRoot 'Setup.cs'))
     Sign-File $setup
     if ($BuildStore) {
         $store = Join-Path $build 'store'

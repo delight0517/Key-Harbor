@@ -1,8 +1,30 @@
 ﻿#Requires AutoHotkey v2.0
-#SingleInstance Force
+#SingleInstance Off
 #Include Lib\AutoHotInterception.ahk
 #Include Updater.ahk
 Persistent
+
+; Production launches share a per-user session lock across installation paths.
+; Test and preview modes remain isolated.
+global harborMainMutex := 0
+if !A_Args.Length {
+    harborMainMutex := DllCall("CreateMutexW", "Ptr", 0, "Int", false, "Str", "Local\KeyHarbor.Main." A_UserName, "Ptr")
+    mutexError := A_LastError
+    if !harborMainMutex
+        ExitApp(1)
+    if mutexError = 183 {
+        Loop 20 {
+            for hwnd in WinGetList("ahk_class AutoHotkeyGUI") {
+                if DllCall("GetPropW", "Ptr", hwnd, "Str", "KeyHarbor.MainWindow", "Ptr") {
+                    try WinActivate("ahk_id " hwnd)
+                    ExitApp()
+                }
+            }
+            Sleep(100)
+        }
+        ExitApp()
+    }
+}
 
 class TestInterception {
     __New() {
@@ -56,6 +78,7 @@ if !InStr("|VK15|RALT|SHIFTSPACE|", "|" app["imeMethod"] "|")
 app["globalCapsAllowed"] := IniRead(HarborData "\Settings.ini", "IME", "GlobalCaps", "0") = "1"
 app["mouseReverse"] := IniRead(HarborData "\Settings.ini", "Mouse", "ReverseVertical", "0") = "1"
 app["mouseReverseHorizontal"] := IniRead(HarborData "\Settings.ini", "Mouse", "ReverseHorizontal", "0") = "1"
+app["scrollSpeed"] := ReadScrollSpeed()
 app["template"] := DefaultRules()
 global profileDir := HarborData "\Profiles"
 DirCreate(profileDir)
@@ -80,6 +103,8 @@ if app["demo"] {
     app["selected"] := "A:preview"
 }
 BuildUI()
+if harborMainMutex
+    DllCall("SetPropW", "Ptr", app["gui"].Hwnd, "Str", "KeyHarbor.MainWindow", "Ptr", 1)
 if agentTest
     app["gui"].Hide()
 if !app["demo"]
@@ -118,7 +143,13 @@ DevicePageTest() {
         old := app["mouseDraftV"]
         ToggleMousePage("vertical")
         AssertTest(app["mouseDraftV"] != old, "mouse switch")
+        app["speedSlider"].Value := 150
+        ScrollSpeedChanged()
         SaveMousePage()
+        AssertTest(app["scrollSpeed"] = 150 && ReadScrollSpeed() = 150, "speed persistence")
+        ResetMouseDraft()
+        SaveMousePage()
+        AssertTest(app["scrollSpeed"] = 100 && !app["mouseReverse"] && !app["mouseReverseHorizontal"], "mouse reset")
         ShowDevicePage("keyboard")
         AssertTest(app["devicePage"] = "keyboard", "keyboard tab")
         FileAppend("Device page test passed`n", "*")

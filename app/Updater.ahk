@@ -1,4 +1,4 @@
-﻿global HarborVersion := "0.3.3"
+﻿global HarborVersion := "0.3.4"
 global HarborStore := FileExist(A_ScriptDir "\StoreMode.flag") != ""
 
 UpdateSettings(*) {

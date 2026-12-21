@@ -99,7 +99,28 @@ if A_Args.Length && A_Args[1] = "--editor-test"
     SetTimer(OfflineEditorTest, -100)
 if A_Args.Length && A_Args[1] = "--update-test"
     SetTimer(UpdateButtonTest, -100)
+if A_Args.Length && A_Args[1] = "--device-page-test"
+    SetTimer(DevicePageTest, -100)
 return
+
+DevicePageTest() {
+    global app
+    try {
+        ShowDevicePage("mouse")
+        AssertTest(app["devicePage"] = "mouse", "mouse tab")
+        old := app["mouseDraftV"]
+        ToggleMousePage("vertical")
+        AssertTest(app["mouseDraftV"] != old, "mouse switch")
+        SaveMousePage()
+        ShowDevicePage("keyboard")
+        AssertTest(app["devicePage"] = "keyboard", "keyboard tab")
+        FileAppend("Device page test passed`n", "*")
+        ExitApp(0)
+    } catch as e {
+        FileAppend("Device page test failed: " e.Message "`n", "*")
+        ExitApp(1)
+    }
+}
 
 UpdateButtonTest() {
     global app

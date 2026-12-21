@@ -57,27 +57,54 @@ internal static class Setup {
         }
         return false;
     }
-    static void Shortcut() {
+    static string DesktopLink() {
+        return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "Key Harbor.lnk");
+    }
+    static string ShortcutTarget(string path) {
         Type type = Type.GetTypeFromProgID("WScript.Shell");
         object shell = Activator.CreateInstance(type);
-        object link = type.InvokeMember("CreateShortcut", BindingFlags.InvokeMethod, null, shell, new object[] { Menu });
+        object link = type.InvokeMember("CreateShortcut", BindingFlags.InvokeMethod, null, shell, new object[] { path });
+        return (string)link.GetType().InvokeMember("TargetPath", BindingFlags.GetProperty, null, link, null);
+    }
+    static void WriteShortcut(string path) {
+        Type type = Type.GetTypeFromProgID("WScript.Shell");
+        object shell = Activator.CreateInstance(type);
+        object link = type.InvokeMember("CreateShortcut", BindingFlags.InvokeMethod, null, shell, new object[] { path });
         Type t = link.GetType();
         t.InvokeMember("TargetPath", BindingFlags.SetProperty, null, link, new object[] { Path.Combine(Root, "KeyHarbor.exe") });
         t.InvokeMember("WorkingDirectory", BindingFlags.SetProperty, null, link, new object[] { Root });
+        t.InvokeMember("IconLocation", BindingFlags.SetProperty, null, link, new object[] { Path.Combine(Root, "KeyHarbor.exe") + ",0" });
         t.InvokeMember("Save", BindingFlags.InvokeMethod, null, link, null);
+    }
+    static void Shortcut() {
+        WriteShortcut(Menu);
+        string desktop = DesktopLink();
+        if (File.Exists(desktop) && !String.Equals(Path.GetFileName(ShortcutTarget(desktop)), "KeyHarbor.exe", StringComparison.OrdinalIgnoreCase))
+            throw new IOException("같은 이름의 다른 바로가기가 있어 덮어쓰지 않았습니다.");
+        WriteShortcut(desktop);
+        string target = Path.Combine(Root, "KeyHarbor.exe");
+        if (!String.Equals(ShortcutTarget(desktop), target, StringComparison.OrdinalIgnoreCase))
+            throw new IOException("바탕화면 바로가기를 확인할 수 없습니다.");
+        foreach (string path in Directory.GetFiles(Path.GetDirectoryName(desktop), "Key Harbor *.lnk")) {
+            if (!Regex.IsMatch(Path.GetFileName(path), @"^Key Harbor \d+\.\d+\.\d+(?: Release)?\.lnk$", RegexOptions.IgnoreCase)) continue;
+            try {
+                if (String.Equals(Path.GetFileName(ShortcutTarget(path)), "KeyHarbor.exe", StringComparison.OrdinalIgnoreCase))
+                    File.Delete(path);
+            } catch (IOException) { Say("이전 바로가기를 정리하지 못했습니다.\n" + path); }
+        }
     }
     static void Register() {
         using (var key = Registry.CurrentUser.CreateSubKey(RegistryPath)) {
             key.SetValue("DisplayName", "Key Harbor");
-            key.SetValue("DisplayVersion", "0.3.3");
+            key.SetValue("DisplayVersion", "0.3.4");
             key.SetValue("InstallLocation", Root);
             key.SetValue("UninstallString", "\"" + Path.Combine(Root, "Uninstall.exe") + "\" --uninstall");
             key.SetValue("NoModify", 1, RegistryValueKind.DWord);
             key.SetValue("NoRepair", 1, RegistryValueKind.DWord);
         }
     }
-    static void Install(bool update) {
-        if (!update && !Confirm("Key Harbor를 현재 사용자 계정에 설치할까요?")) return;
+    static void Install(bool update, bool silent) {
+        if (!update && !silent && !Confirm("Key Harbor를 현재 사용자 계정에 설치할까요?")) return;
         if (update) for (int i = 0; i < 60 && Running(); i++) System.Threading.Thread.Sleep(250);
         if (Running()) throw new InvalidOperationException("Key Harbor를 종료한 후 다시 시도하세요.");
         if (Directory.Exists(Root) && !IsOwnedDirectory(Root))
@@ -111,7 +138,7 @@ internal static class Setup {
         } finally {
             if (Directory.Exists(stage)) Directory.Delete(stage, true);
         }
-        if (update || Confirm("설치했습니다. 지금 실행할까요?"))
+        if (update || (!silent && Confirm("설치했습니다. 지금 실행할까요?")))
             Process.Start(Path.Combine(Root, "KeyHarbor.exe"));
     }
     static void Uninstall() {
@@ -127,6 +154,8 @@ internal static class Setup {
         if (!File.Exists(Path.Combine(Root, Marker))) throw new InvalidOperationException("Installation marker missing.");
         Directory.Delete(Root, true);
         if (File.Exists(Menu)) File.Delete(Menu);
+        if (File.Exists(DesktopLink()) && String.Equals(ShortcutTarget(DesktopLink()), Path.Combine(Root, "KeyHarbor.exe"), StringComparison.OrdinalIgnoreCase))
+            File.Delete(DesktopLink());
         Registry.CurrentUser.DeleteSubKeyTree(RegistryPath, false);
         Say("Key Harbor를 제거했습니다. 사용자 설정은 보존됩니다.");
     }
@@ -148,7 +177,7 @@ internal static class Setup {
             }
             if (args.Length >= 2 && args[0] == "--remove") Remove(Int32.Parse(args[1]));
             else if (args.Length > 0 && args[0] == "--uninstall") Uninstall();
-            else Install(args.Length > 0 && args[0] == "--update");
+            else Install(args.Length > 0 && args[0] == "--update", args.Length > 0 && args[0] == "--install-silent");
             return 0;
         } catch (Exception ex) {
             MessageBox.Show(ex.Message, "Key Harbor", MessageBoxButtons.OK, MessageBoxIcon.Error);

@@ -1,15 +1,26 @@
 ﻿BuildUI() {
     global app
-    g := Gui("-MaximizeBox", "Key Harbor 0.3.3 · 키보드 작업실")
+    g := Gui("-MaximizeBox", "Key Harbor 0.3.4 · 키보드 작업실")
     app["gui"] := g
     g.BackColor := "E9E6E1"
     g.MarginX := 0, g.MarginY := 0
     g.OnEvent("Close", CloseStudio)
     g.AddText("x0 y0 w1028 h72 Background292B2F")
-    g.SetFont("s19 Bold cFFFFFF", "Segoe UI")
-    g.AddText("x28 y15 w205 h38 Background292B2F +0x200", "Key Harbor 0.3.3")
+    iconPath := A_ScriptDir "\KeyHarbor.ico"
+    if FileExist(iconPath) {
+        TraySetIcon(iconPath)
+        g.AddPicture("x18 y10 w50 h50", iconPath)
+        icon := LoadPicture(iconPath, "Icon1 w32 h32", &iconType)
+        if icon {
+            DllCall("SendMessage", "Ptr", g.Hwnd, "UInt", 0x80, "Ptr", 0, "Ptr", icon, "Ptr")
+            DllCall("SendMessage", "Ptr", g.Hwnd, "UInt", 0x80, "Ptr", 1, "Ptr", icon, "Ptr")
+        }
+    }
+    g.SetFont("s15 Bold cFFFFFF", "Segoe UI")
+    g.AddText("x74 y15 w170 h38 Background292B2F +0x200", "Key Harbor 0.3.4")
     g.SetFont("s10 cB9CBE5")
-    g.AddText("x250 y22 w300 h28 Background292B2F +0x200", "키보드 매핑")
+    app["keyboardTab"] := StudioButton(g, "x250 y19 w110 h34", "키보드", "68DBC0", "18263D", (*) => ShowDevicePage("keyboard"))
+    app["mouseTab"] := StudioButton(g, "x370 y19 w110 h34", "마우스", "39465A", "F1F6FA", (*) => ShowDevicePage("mouse"))
     g.SetFont("s10 Bold cE0E9F5")
     app["stateText"] := g.AddText("x704 y20 w296 h32 Background263E60 +Center +0x200", "●  매핑 일시 중지")
     g.SetFont("s9 Bold c526783")
@@ -111,10 +122,107 @@
     app["notice"] := g.AddText("x28 y752 w770 h36", "키보드 연결 없이 편집할 수 있습니다. 키를 선택하고 아래 키코드를 누르세요.")
     app["updateButton"] := StudioButton(g, "x810 y750 w190 h32", "업데이트 가능", "146D62", "FFFFFF", InstallAvailableUpdate)
     app["updateButton"].Visible := false
+    app["keyboardPageControls"] := []
+    for hwnd, ctrl in g {
+        ctrl.GetPos(, &y)
+        if y >= 165 && y < 748
+            app["keyboardPageControls"].Push(ctrl)
+    }
+    BuildMousePage(g)
+    app["devicePage"] := "keyboard"
     g.Show("w1028 h800")
     UpdateProfiles()
     RefreshRules()
     UpdateMouseButton()
+}
+BuildMousePage(g) {
+    global app
+    app["mousePageControls"] := []
+    before := Map()
+    for hwnd, ctrl in g
+        before[hwnd] := true
+    g.AddText("x20 y168 w988 h526 BackgroundF6F8FB")
+    g.AddText("x34 y184 w390 h494 Background18263D")
+    g.SetFont("s15 Bold cF1F6FA", "Segoe UI")
+    g.AddText("x54 y202 w340 h32 Background18263D", "Mouse")
+    g.SetFont("s10 cB9CBE5")
+    g.AddText("x54 y241 w340 h25 Background18263D", "스크롤 방향 설정")
+    g.AddPicture("x78 y268 w300 h300", A_ScriptDir "\KeyHarbor.png")
+    g.SetFont("s9 cB9CBE5")
+    g.AddText("x54 y590 w340 h48 Background18263D", "세로와 가로 휠 방향을 각각 조정합니다.")
+    g.SetFont("s16 Bold c18263D")
+    g.AddText("x458 y202 w500 h35 BackgroundF6F8FB", "마우스 스크롤")
+    g.SetFont("s10 c526783")
+    g.AddText("x458 y242 w500 h42 BackgroundF6F8FB", "설정은 현재 Windows 사용자에게 적용됩니다.")
+    g.SetFont("s12 Bold c263650")
+    g.AddText("x458 y313 w300 h30 BackgroundF6F8FB", "세로 스크롤 반전")
+    g.AddText("x458 y409 w300 h30 BackgroundF6F8FB", "가로 스크롤 반전")
+    g.SetFont("s9 c526783")
+    g.AddText("x458 y347 w300 h36 BackgroundF6F8FB", "위아래 휠 방향을 바꿉니다.")
+    g.AddText("x458 y443 w300 h36 BackgroundF6F8FB", "좌우 휠 방향을 바꿉니다.")
+    app["verticalSwitch"] := StudioButton(g, "x820 y319 w140 h36", "OFF", "DCE6F4", "24456D", (*) => ToggleMousePage("vertical"))
+    app["horizontalSwitch"] := StudioButton(g, "x820 y415 w140 h36", "OFF", "DCE6F4", "24456D", (*) => ToggleMousePage("horizontal"))
+    g.AddText("x458 y506 w500 h2 BackgroundDCE6F4")
+    g.SetFont("s10 c526783")
+    g.AddText("x458 y530 w500 h70 BackgroundF6F8FB", "저장하면 앱이 실행 중인 동안 선택한 휠 설정이 적용됩니다.")
+    StudioButton(g, "x800 y708 w200 h36", "마우스 설정 저장", "146D62", "FFFFFF", SaveMousePage)
+    for hwnd, ctrl in g {
+        if !before.Has(hwnd) {
+            app["mousePageControls"].Push(ctrl)
+            ctrl.Visible := false
+        }
+    }
+}
+ShowDevicePage(page) {
+    global app
+    if app["devicePage"] = page
+        return
+    if page = "mouse" {
+        app["keyboardVisibility"] := Map()
+        for ctrl in app["keyboardPageControls"] {
+            app["keyboardVisibility"][ctrl.Hwnd] := ctrl.Visible
+            ctrl.Visible := false
+        }
+        app["mouseDraftV"] := app["mouseReverse"]
+        app["mouseDraftH"] := app["mouseReverseHorizontal"]
+        for ctrl in app["mousePageControls"]
+            ctrl.Visible := true
+        PaintMouseSwitches()
+    } else {
+        for ctrl in app["mousePageControls"]
+            ctrl.Visible := false
+        for ctrl in app["keyboardPageControls"]
+            ctrl.Visible := app["keyboardVisibility"][ctrl.Hwnd]
+    }
+    app["devicePage"] := page
+    app["keyboardTab"].Opt("Background" (page = "keyboard" ? "68DBC0" : "39465A"))
+    app["mouseTab"].Opt("Background" (page = "mouse" ? "68DBC0" : "39465A"))
+    app["keyboardTab"].SetFont("c" (page = "keyboard" ? "18263D" : "F1F6FA"))
+    app["mouseTab"].SetFont("c" (page = "mouse" ? "18263D" : "F1F6FA"))
+}
+ToggleMousePage(axis) {
+    global app
+    if axis = "vertical"
+        app["mouseDraftV"] := !app["mouseDraftV"]
+    else
+        app["mouseDraftH"] := !app["mouseDraftH"]
+    PaintMouseSwitches()
+}
+PaintMouseSwitches() {
+    global app
+    for pair in [[app["verticalSwitch"],app["mouseDraftV"]],[app["horizontalSwitch"],app["mouseDraftH"]]] {
+        pair[1].Text := pair[2] ? "ON" : "OFF"
+        pair[1].Opt("Background" (pair[2] ? "68DBC0" : "DCE6F4"))
+    }
+}
+SaveMousePage(*) {
+    global app, HarborData
+    app["mouseReverse"] := app["mouseDraftV"]
+    app["mouseReverseHorizontal"] := app["mouseDraftH"]
+    IniWrite(app["mouseReverse"], HarborData "\Settings.ini", "Mouse", "ReverseVertical")
+    IniWrite(app["mouseReverseHorizontal"], HarborData "\Settings.ini", "Mouse", "ReverseHorizontal")
+    UpdateMouseButton()
+    SetNotice("마우스 설정을 저장했습니다.")
 }
 CloseStudio(*) {
     if CanChange()

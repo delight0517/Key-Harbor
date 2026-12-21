@@ -41,17 +41,14 @@ function Sign-File([string]$Path) {
     Run-Tool $SignTool ($argsList + $Path)
 }
 function Create-Logo([string]$Path, [int]$Size) {
+    $source = [System.Drawing.Image]::FromFile((Join-Path $root 'app\KeyHarbor.png'))
     $bitmap = New-Object System.Drawing.Bitmap $Size, $Size
     $g = [System.Drawing.Graphics]::FromImage($bitmap)
-    $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
-    $g.Clear([System.Drawing.ColorTranslator]::FromHtml('#172B4D'))
-    $brush = New-Object System.Drawing.SolidBrush ([System.Drawing.ColorTranslator]::FromHtml('#65D5B9'))
-    $scale = $Size / 100.0
-    foreach ($r in @(@(23,23,13,54),@(64,23,13,54),@(35,44,30,12))) {
-        $g.FillRectangle($brush, [single]($r[0]*$scale), [single]($r[1]*$scale), [single]($r[2]*$scale), [single]($r[3]*$scale))
-    }
-    $brush.Dispose(); $g.Dispose()
-    $bitmap.Save($Path, [System.Drawing.Imaging.ImageFormat]::Png); $bitmap.Dispose()
+    try {
+        $g.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+        $g.DrawImage($source, 0, 0, $Size, $Size)
+        $bitmap.Save($Path, [System.Drawing.Imaging.ImageFormat]::Png)
+    } finally { $g.Dispose(); $bitmap.Dispose(); $source.Dispose() }
 }
 try {
     Add-Type -AssemblyName System.Drawing
@@ -69,15 +66,7 @@ try {
     $assets = Join-Path $build 'assets'
     New-Item -ItemType Directory $assets | Out-Null
     foreach ($size in @(44,150,50,256)) { Create-Logo (Join-Path $assets "Square$size.png") $size }
-    $icon = Join-Path $build 'KeyHarbor.ico'
-    $png = [IO.File]::ReadAllBytes((Join-Path $assets 'Square256.png'))
-    $writer = New-Object IO.BinaryWriter ([IO.File]::Create($icon))
-    try {
-        $writer.Write([uint16]0); $writer.Write([uint16]1); $writer.Write([uint16]1)
-        $writer.Write([byte]0); $writer.Write([byte]0); $writer.Write([byte]0); $writer.Write([byte]0)
-        $writer.Write([uint16]1); $writer.Write([uint16]32); $writer.Write([uint32]$png.Length)
-        $writer.Write([uint32]22); $writer.Write([byte[]]$png)
-    } finally { $writer.Dispose() }
+    $icon = Join-Path $root 'app\KeyHarbor.ico'
     $launcher = Join-Path $stage 'KeyHarbor.exe'
     Run-Tool $csc @('/nologo','/codepage:65001','/target:winexe','/platform:x64',"/out:$launcher","/win32icon:$icon",'/reference:System.Windows.Forms.dll',(Join-Path $PSScriptRoot 'Launcher.cs'))
     Sign-File $launcher

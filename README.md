@@ -47,11 +47,16 @@ separate Windows test machine.
 
 ## Updates
 
-Updates are disabled until a release repository and signing certificate
-thumbprint are configured. For a signed release, supply
+The app checks GitHub for a newer release at each launch. The bottom-right
+update button appears only when a newer release includes the installer.
+Installations replace the canonical app directory and clean up recognized
+older installation folders. Local profiles are preserved.
+
+Installing updates requires a configured signing certificate thumbprint.
+For a signed release, supply
 `-ReleaseRepo OWNER/REPO -SigningThumbprint THUMBPRINT -SignTool PATH` to the
 build script and optionally `-TimestampUrl URL`. Publish a version tag such
-as `v0.3.1` with a signed `KeyHarbor-Setup.exe`. Update the application
+as `v0.3.3` with a signed `KeyHarbor-Setup.exe`. Update the application
 version and certificate pin when appropriate. The updater checks the
 Authenticode signature and pinned certificate before installation.
 
@@ -90,7 +95,10 @@ Windows x64, .NET Framework 4.8, Windows PowerShell이 필요합니다.
 
 ### 업데이트와 라이선스
 
-자동 업데이트는 저장소와 서명 인증서 지문을 설정해야 활성화됩니다.
+앱은 실행할 때마다 새 GitHub 릴리스를 확인합니다. 새 설치 버전이 있으면
+오른쪽 아래에 업데이트 버튼이 표시됩니다. 설치 시 기존 앱 폴더를 교체하고
+확인된 이전 설치 폴더를 정리합니다. 로컬 프로필은 보존합니다.
+업데이트 설치에는 서명 인증서 지문 설정이 필요합니다.
 영문 안내의 빌드 옵션으로 서명하고 버전 태그와 서명된 설치 파일을
 GitHub 릴리스에 게시하세요. 업데이트 시 서명과 지문을 확인합니다.
 자체 코드는 MIT이며 외부 구성 요소는 [별도 라이선스](THIRD_PARTY.md)를 따릅니다.

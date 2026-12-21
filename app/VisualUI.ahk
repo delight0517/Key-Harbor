@@ -1,13 +1,13 @@
 ﻿BuildUI() {
     global app
-    g := Gui("-MaximizeBox", "Key Harbor 0.3.2 · 키보드 작업실")
+    g := Gui("-MaximizeBox", "Key Harbor 0.3.3 · 키보드 작업실")
     app["gui"] := g
     g.BackColor := "E9E6E1"
     g.MarginX := 0, g.MarginY := 0
-    g.OnEvent("Close", (*) => ExitApp())
+    g.OnEvent("Close", CloseStudio)
     g.AddText("x0 y0 w1028 h72 Background292B2F")
     g.SetFont("s19 Bold cFFFFFF", "Segoe UI")
-    g.AddText("x28 y15 w205 h38 Background292B2F +0x200", "Key Harbor 0.3.2")
+    g.AddText("x28 y15 w205 h38 Background292B2F +0x200", "Key Harbor 0.3.3")
     g.SetFont("s10 cB9CBE5")
     g.AddText("x250 y22 w300 h28 Background292B2F +0x200", "키보드 매핑")
     g.SetFont("s10 Bold cE0E9F5")
@@ -108,11 +108,17 @@
     StudioButton(g, "x650 y708 w140 h36", "저장", "DCE6F4", "24456D", SaveProfile)
     app["toggle"] := StudioButton(g, "x800 y708 w200 h36", "매핑 시작", "146D62", "FFFFFF", ToggleMapping)
     g.SetFont("s9 c526783", "Segoe UI")
-    app["notice"] := g.AddText("x28 y752 w972 h36", "키보드 연결 없이 편집할 수 있습니다. 키를 선택하고 아래 키코드를 누르세요.")
+    app["notice"] := g.AddText("x28 y752 w770 h36", "키보드 연결 없이 편집할 수 있습니다. 키를 선택하고 아래 키코드를 누르세요.")
+    app["updateButton"] := StudioButton(g, "x810 y750 w190 h32", "업데이트 가능", "146D62", "FFFFFF", InstallAvailableUpdate)
+    app["updateButton"].Visible := false
     g.Show("w1028 h800")
     UpdateProfiles()
     RefreshRules()
     UpdateMouseButton()
+}
+CloseStudio(*) {
+    if CanChange()
+        ExitApp()
 }
 RenderKeyboardLayout(*) {
     global app

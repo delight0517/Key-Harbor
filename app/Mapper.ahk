@@ -97,7 +97,31 @@ if A_Args.Length && A_Args[1] = "--mapping-test"
     SetTimer(MappingTest, -100)
 if A_Args.Length && A_Args[1] = "--editor-test"
     SetTimer(OfflineEditorTest, -100)
+if A_Args.Length && A_Args[1] = "--update-test"
+    SetTimer(UpdateButtonTest, -100)
 return
+
+UpdateButtonTest() {
+    global app
+    path := A_Temp "\KeyHarborButtonTest-" DllCall("GetCurrentProcessId", "UInt") ".txt"
+    try {
+        AssertTest(!app["updateButton"].Visible, "initially hidden")
+        FileAppend("new|0.3.4", path, "UTF-8-RAW")
+        app["updateCheck"] := Map("path",path,"pid",2147483647,"manual",false)
+        PollUpdateCheck()
+        AssertTest(app["updateButton"].Visible && app["availableVersion"] = "0.3.4", "new release shown")
+        FileAppend("current", path, "UTF-8-RAW")
+        app["updateCheck"] := Map("path",path,"pid",2147483647,"manual",false)
+        PollUpdateCheck()
+        AssertTest(!app["updateButton"].Visible && !app.Has("availableVersion"), "current hidden")
+        FileAppend("Update button test passed`n", "*")
+        ExitApp(0)
+    } catch as e {
+        try FileDelete(path)
+        FileAppend("Update button test failed: " e.Message "`n", "*")
+        ExitApp(1)
+    }
+}
 
 OfflineEditorTest() {
     global app, profileDir

@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
 using System.Reflection;
+using System.Text.RegularExpressions;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
@@ -11,6 +12,41 @@ internal static class Setup {
     static readonly string Menu = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Key Harbor.lnk");
     const string RegistryPath = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\KeyHarbor";
     const string Marker = ".keyharbor-install";
+    static bool IsOwnedDirectory(string path) {
+        try {
+            var dir = new DirectoryInfo(path);
+            if (!dir.Exists || (dir.Attributes & FileAttributes.ReparsePoint) != 0) return false;
+            string marker = Path.Combine(path, Marker);
+            return File.Exists(marker) &&
+                (File.GetAttributes(marker) & FileAttributes.ReparsePoint) == 0 &&
+                File.ReadAllText(marker).Trim() == "Key Harbor";
+        } catch { return false; }
+    }
+    static bool ContainsReparsePoint(DirectoryInfo dir) {
+        foreach (var entry in dir.GetFileSystemInfos()) {
+            if ((entry.Attributes & FileAttributes.ReparsePoint) != 0) return true;
+            var child = entry as DirectoryInfo;
+            if (child != null && ContainsReparsePoint(child)) return true;
+        }
+        return false;
+    }
+    static void DeleteOwnedDirectory(string path) {
+        if (!IsOwnedDirectory(path) || ContainsReparsePoint(new DirectoryInfo(path)))
+            throw new IOException("설치 폴더의 소유 표시 또는 링크를 확인할 수 없습니다.");
+        Directory.Delete(path, true);
+    }
+    static void CleanupOldInstallations() {
+        string parent = Path.GetDirectoryName(Root);
+        foreach (string path in Directory.GetDirectories(parent, "KeyHarbor*")) {
+            string name = Path.GetFileName(path);
+            if (!Regex.IsMatch(name, @"^KeyHarbor(?:\.(?:backup|stage)-[0-9a-f]{32}|-\d+\.\d+\.\d+)$", RegexOptions.IgnoreCase)) continue;
+            if (IsOwnedDirectory(path)) {
+                try { DeleteOwnedDirectory(path); }
+                catch (IOException) { Say("이전 설치 폴더를 정리하지 못했습니다. 앱을 닫은 후 다시 설치하세요.\n" + path); }
+                catch (UnauthorizedAccessException) { Say("이전 설치 폴더에 접근할 수 없습니다.\n" + path); }
+            }
+        }
+    }
     static void Say(string message) { MessageBox.Show(message, "Key Harbor", MessageBoxButtons.OK, MessageBoxIcon.Information); }
     static bool Confirm(string message) { return MessageBox.Show(message, "Key Harbor", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes; }
     static bool Running() {
@@ -33,7 +69,7 @@ internal static class Setup {
     static void Register() {
         using (var key = Registry.CurrentUser.CreateSubKey(RegistryPath)) {
             key.SetValue("DisplayName", "Key Harbor");
-            key.SetValue("DisplayVersion", "0.3.2");
+            key.SetValue("DisplayVersion", "0.3.3");
             key.SetValue("InstallLocation", Root);
             key.SetValue("UninstallString", "\"" + Path.Combine(Root, "Uninstall.exe") + "\" --uninstall");
             key.SetValue("NoModify", 1, RegistryValueKind.DWord);
@@ -42,9 +78,9 @@ internal static class Setup {
     }
     static void Install(bool update) {
         if (!update && !Confirm("Key Harbor를 현재 사용자 계정에 설치할까요?")) return;
-        if (update) for (int i = 0; i < 20 && Running(); i++) System.Threading.Thread.Sleep(250);
+        if (update) for (int i = 0; i < 60 && Running(); i++) System.Threading.Thread.Sleep(250);
         if (Running()) throw new InvalidOperationException("Key Harbor를 종료한 후 다시 시도하세요.");
-        if (Directory.Exists(Root) && !File.Exists(Path.Combine(Root, Marker)))
+        if (Directory.Exists(Root) && !IsOwnedDirectory(Root))
             throw new InvalidOperationException("기존 폴더를 확인할 수 없어 설치를 중단했습니다.");
         Directory.CreateDirectory(Path.GetDirectoryName(Root));
         string stage = Root + ".stage-" + Guid.NewGuid().ToString("N");
@@ -71,11 +107,11 @@ internal static class Setup {
             catch { if (moved) Directory.Move(backup, Root); throw; }
             Shortcut();
             Register();
-            if (moved) Directory.Delete(backup, true);
+            CleanupOldInstallations();
         } finally {
             if (Directory.Exists(stage)) Directory.Delete(stage, true);
         }
-        if (!update && Confirm("설치했습니다. 지금 실행할까요?"))
+        if (update || Confirm("설치했습니다. 지금 실행할까요?"))
             Process.Start(Path.Combine(Root, "KeyHarbor.exe"));
     }
     static void Uninstall() {
@@ -100,7 +136,8 @@ internal static class Setup {
             if (args.Length > 0 && args[0] == "--verify") {
                 using (var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("KeyHarborPayload.zip"))
                 using (var zip = new ZipArchive(stream, ZipArchiveMode.Read)) {
-                    foreach (string required in new[] { "KeyHarbor.exe", "app/Mapper.ahk", "app/AutoHotkey64.exe" }) {
+                    foreach (string required in new[] { "KeyHarbor.exe", "app/Mapper.ahk", "app/AutoHotkey64.exe",
+                        "app/CheckUpdate.ps1", "app/Update.ps1", "app/UpdateConfig.ini", "app/COPYING-AutoHotkey-GPL-2.0.txt" }) {
                         bool found = false;
                         foreach (var entry in zip.Entries)
                             if (entry.FullName.Replace('\\', '/') == required) found = true;

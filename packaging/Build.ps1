@@ -64,7 +64,8 @@ try {
     Copy-Item -LiteralPath $AutoHotkeyExe -Destination (Join-Path $stage 'app\AutoHotkey64.exe')
     Copy-Item (Join-Path $root 'COPYING-AutoHotkey-GPL-2.0.txt') (Join-Path $stage 'app\COPYING-AutoHotkey-GPL-2.0.txt')
     $config = Join-Path $stage 'app\UpdateConfig.ini'
-    @('[Release]',"Repo=$ReleaseRepo","SignerThumbprint=$SigningThumbprint") | Set-Content -Encoding ASCII $config
+    $configuredRepo = if ($ReleaseRepo) { $ReleaseRepo } else { 'delight0517/Key-Harbor' }
+    @('[Release]',"Repo=$configuredRepo","SignerThumbprint=$SigningThumbprint") | Set-Content -Encoding ASCII $config
     $assets = Join-Path $build 'assets'
     New-Item -ItemType Directory $assets | Out-Null
     foreach ($size in @(44,150,50,256)) { Create-Logo (Join-Path $assets "Square$size.png") $size }
@@ -89,7 +90,7 @@ try {
         $store = Join-Path $build 'store'
         Copy-Item $stage $store -Recurse
         New-Item -ItemType File (Join-Path $store 'app\StoreMode.flag') | Out-Null
-        Remove-Item (Join-Path $store 'app\Update.ps1'), (Join-Path $store 'app\UpdateConfig.ini')
+        Remove-Item (Join-Path $store 'app\Update.ps1'), (Join-Path $store 'app\UpdateConfig.ini'), (Join-Path $store 'app\CheckUpdate.ps1')
         $storeAssets = Join-Path $store 'Assets'
         New-Item -ItemType Directory $storeAssets | Out-Null
         Copy-Item (Join-Path $assets 'Square44.png') (Join-Path $storeAssets 'Square44.png')

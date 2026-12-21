@@ -1,6 +1,8 @@
 ﻿BuildUI() {
     global app
-    g := Gui("-MaximizeBox", "Key Harbor 0.4.0 · 키보드 작업실")
+    global studioStyles := Map(), studioHover := 0
+    OnMessage(0x2B, DrawStudioControl, 10)
+    g := Gui("-MaximizeBox", "Key Harbor 0.4.1 · 키보드 작업실")
     app["gui"] := g
     g.BackColor := "E9E6E1"
     g.MarginX := 0, g.MarginY := 0
@@ -17,7 +19,7 @@
         }
     }
     g.SetFont("s15 Bold cFFFFFF", "Segoe UI")
-    g.AddText("x74 y15 w170 h38 Background292B2F +0x200", "Key Harbor 0.4.0")
+    g.AddText("x74 y15 w170 h38 Background292B2F +0x200", "Key Harbor 0.4.1")
     g.SetFont("s10 cB9CBE5")
     app["keyboardTab"] := StudioButton(g, "x250 y19 w110 h34", "키보드", "68DBC0", "18263D", (*) => ShowDevicePage("keyboard"))
     app["mouseTab"] := StudioButton(g, "x370 y19 w110 h34", "마우스", "39465A", "F1F6FA", (*) => ShowDevicePage("mouse"))
@@ -68,9 +70,7 @@
             width := Round(units * 64)
             if code != "_" {
                 g.SetFont("s10 Norm c263650", "Segoe UI")
-                key := g.AddText("x" Round(x) " y" y " w" (width - 5) " h33 +0x100 +Center +0x200 BackgroundF3F0EB", VisualKeyName(code))
-                RoundStudioControl(key, 7)
-                key.OnEvent("Click", VisualSelect.Bind(code))
+                key := StudioControl(g, "x" Round(x) " y" y " w" (width - 5) " h33", VisualKeyName(code), "F3F0EB", "263650", "303238", VisualSelect.Bind(code))
                 app["keyControls"][code] := key
                 app["keyColors"][code] := "F3F0EB"
             }
@@ -84,9 +84,7 @@
     for item in nav {
         code := item[1]
         g.SetFont("s9 Norm c263650", "Segoe UI")
-        key := g.AddText("x825 y210 w50 h33 +0x100 +Center +0x200 BackgroundF3F0EB", VisualKeyName(code))
-        RoundStudioControl(key, 7)
-        key.OnEvent("Click", VisualSelect.Bind(code))
+        key := StudioControl(g, "x825 y210 w50 h33", VisualKeyName(code), "F3F0EB", "263650", "303238", VisualSelect.Bind(code))
         app["keyControls"][code] := key
         app["keyColors"][code] := "F3F0EB"
         app["navControls"][code] := item
@@ -100,17 +98,13 @@
     for item in num {
         code := item[1]
         g.SetFont("s9 Norm c263650", "Segoe UI")
-        key := g.AddText("x825 y210 w40 h33 +0x100 +Center +0x200 BackgroundF3F0EB", VisualKeyName(code))
-        key.OnEvent("Click", VisualSelect.Bind(code))
+        key := StudioControl(g, "x825 y210 w40 h33", VisualKeyName(code), "F3F0EB", "263650", "303238", VisualSelect.Bind(code))
         app["keyControls"][code] := key
         app["keyColors"][code] := "F3F0EB"
         app["numControls"][code] := item
     }
     RenderKeyboardLayout()
     BuildKeycodePanel(g)
-    OnMessage(0x201, PaletteMouseDown)
-    OnMessage(0x202, PaletteMouseUp)
-    OnMessage(0x215, PaletteCaptureLost)
     StudioButton(g, "x344 y708 w150 h36", "기본 동작 복원", "E6ECF5", "24456D", RestoreVisual)
     ; Keep the rule list for editing and automated checks. The menu opens its own view.
     app["list"] := g.AddListView("x0 y0 w10 h10 Hidden", ["입력","동작"])
@@ -134,6 +128,7 @@
     UpdateProfiles()
     RefreshRules()
     UpdateMouseButton()
+    StartStudioInteraction()
 }
 BuildMousePage(g) {
     global app
@@ -195,10 +190,8 @@ ShowDevicePage(page) {
             ctrl.Visible := app["keyboardVisibility"][ctrl.Hwnd]
     }
     app["devicePage"] := page
-    app["keyboardTab"].Opt("Background" (page = "keyboard" ? "68DBC0" : "39465A"))
-    app["mouseTab"].Opt("Background" (page = "mouse" ? "68DBC0" : "39465A"))
-    app["keyboardTab"].SetFont("c" (page = "keyboard" ? "18263D" : "F1F6FA"))
-    app["mouseTab"].SetFont("c" (page = "mouse" ? "18263D" : "F1F6FA"))
+    StudioColor(app["keyboardTab"], page = "keyboard" ? "68DBC0" : "39465A", page = "keyboard" ? "18263D" : "F1F6FA")
+    StudioColor(app["mouseTab"], page = "mouse" ? "68DBC0" : "39465A", page = "mouse" ? "18263D" : "F1F6FA")
 }
 ToggleMousePage(axis) {
     global app
@@ -212,7 +205,7 @@ PaintMouseSwitches() {
     global app
     for pair in [[app["verticalSwitch"],app["mouseDraftV"]],[app["horizontalSwitch"],app["mouseDraftH"]]] {
         pair[1].Text := pair[2] ? "ON" : "OFF"
-        pair[1].Opt("Background" (pair[2] ? "68DBC0" : "DCE6F4"))
+        StudioColor(pair[1], pair[2] ? "68DBC0" : "DCE6F4", "24456D")
     }
 }
 SaveMousePage(*) {
@@ -240,7 +233,6 @@ RenderKeyboardLayout(*) {
             code := parts[1], width := Round((parts.Length > 1 ? Float(parts[2]) : 1)*unit)
             if code != "_" {
                 app["keyControls"][code].Move(Round(x), y, width-5, 33)
-                RoundStudioControl(app["keyControls"][code], 7)
             }
             x += width
         }
@@ -248,13 +240,11 @@ RenderKeyboardLayout(*) {
     for code, item in app["navControls"] {
         ctrl := app["keyControls"][code]
         ctrl.Move(layout = 3 ? 690+item[2]*42 : 825+item[2]*58, 210+item[3]*38, layout = 3 ? 37 : 53, 33)
-        RoundStudioControl(ctrl, 7)
         ctrl.Visible := !compact
     }
     for code, item in app["numControls"] {
         ctrl := app["keyControls"][code]
         ctrl.Move(821+item[2]*44, 210+item[3]*38, item[4]*44-5, item[5]*38-5)
-        RoundStudioControl(ctrl, 7)
         ctrl.Visible := layout = 3
     }
     if compact && app["navControls"].Has(app["visualSelected"])
@@ -266,10 +256,7 @@ RenderKeyboardLayout(*) {
 }
 StudioButton(g, options, label, bg, fg, callback) {
     g.SetFont("s10 Bold c" fg, "Segoe UI")
-    ctrl := g.AddText(options " +0x100 +Center +0x200 Background" bg, label)
-    RoundStudioControl(ctrl, 8)
-    ctrl.OnEvent("Click", callback)
-    return ctrl
+    return StudioControl(g, options, label, bg, fg, "E9E6E1", callback)
 }
 RoundStudioControl(ctrl, radius) {
     rect := Buffer(16)
@@ -387,11 +374,10 @@ PaintKeyboard() {
     chosen := app["visualSelected"]
     for code, ctrl in app["keyControls"] {
         mapped := VisualRules().Has(code)
-        color := code = app["visualPulse"] ? "69D2B4" : code = chosen ? "E8BDA9" : mapped ? "C1D8CE" : "F3F0EB"
+        color := app.Has("dragHover") && code = app["dragHover"] ? "68DBC0" : code = app["visualPulse"] ? "69D2B4" : code = chosen ? "E8BDA9" : mapped ? "C1D8CE" : "F3F0EB"
         if app["keyColors"][code] != color {
             app["keyColors"][code] := color
-            ctrl.Opt("Background" color)
-            DllCall("RedrawWindow", "Ptr", ctrl.Hwnd, "Ptr", 0, "Ptr", 0, "UInt", 0x105)
+            StudioColor(ctrl, color, "263650")
         }
     }
     rules := VisualRules()
@@ -406,64 +392,6 @@ ApplyVisualAction(code, dst) {
     app["dirty"] := true
     RefreshRules()
     SetNotice("키 규칙을 변경했습니다. 저장 버튼을 눌러 보관하세요.")
-}
-CursorOverControl(hwnd) {
-    point := Buffer(8), rect := Buffer(16)
-    if !DllCall("GetCursorPos", "Ptr", point) || !DllCall("GetWindowRect", "Ptr", hwnd, "Ptr", rect)
-        return false
-    x := NumGet(point, 0, "Int"), y := NumGet(point, 4, "Int")
-    return x >= NumGet(rect, 0, "Int") && x < NumGet(rect, 8, "Int")
-        && y >= NumGet(rect, 4, "Int") && y < NumGet(rect, 12, "Int")
-}
-PaletteMouseDown(wParam, lParam, msg, hwnd) {
-    global app
-    if !app.Has("dragActions") || !app.Has("keyControls")
-        return
-    if app["dragActions"].Has(hwnd)
-        app["dragValue"] := app["dragActions"][hwnd], app["dragFromKey"] := false
-    else {
-        found := false
-        for code, ctrl in app["keyControls"]
-            if ctrl.Hwnd = hwnd {
-                app["dragValue"] := code, app["dragFromKey"] := true
-                found := true
-                break
-            }
-        if !found
-            return
-    }
-    DllCall("SetCapture", "Ptr", app["gui"].Hwnd, "Ptr")
-    SetNotice(ActionLabel(app["dragValue"]) " · 키보드의 대상 키에 놓으세요.")
-    return 0
-}
-PaletteMouseUp(wParam, lParam, msg, hwnd) {
-    global app
-    if !app.Has("dragValue")
-        return
-    value := app["dragValue"], fromKey := app["dragFromKey"]
-    app.Delete("dragValue")
-    DllCall("ReleaseCapture")
-    for code, ctrl in app["keyControls"]
-        if CursorOverControl(ctrl.Hwnd) {
-            if fromKey && value = code
-                VisualSelect(code)
-            else
-                ApplyVisualAction(code, value)
-            return 0
-        }
-    if !fromKey {
-        for actionHwnd, action in app["dragActions"]
-            if action = value && DllCall("IsWindowVisible", "Ptr", actionHwnd) && CursorOverControl(actionHwnd) {
-                ApplyVisualAction(app["visualSelected"], value)
-                break
-            }
-    }
-    return 0
-}
-PaletteCaptureLost(wParam, lParam, msg, hwnd) {
-    global app
-    if app.Has("dragValue")
-        app.Delete("dragValue")
 }
 RestoreVisual(*) {
     global app
@@ -525,8 +453,7 @@ BuildKeycodePanel(g) {
             y := 487 + Floor((i-1)/12)*41
             g.SetFont("s9 Norm cF3F0EB", "Segoe UI")
             labelText := code = "HANGUL" || code = "START" ? ActionLabel(code) : (code = "BLOCK" ? "비활성" : VisualKeyName(code))
-            ctrl := g.AddText("x" x " y" y " w60 h36 +0x100 +Center +0x200 Background393C42", labelText)
-            RoundStudioControl(ctrl, 8)
+            ctrl := StudioControl(g, "x" x " y" y " w60 h36", labelText, "393C42", "F3F0EB", "292B2F", PaletteClick.Bind(code))
             app["dragActions"][ctrl.Hwnd] := code
             controls.Push(ctrl)
             ctrl.Visible := index = 1
@@ -541,7 +468,7 @@ SelectCodeGroup(label, *) {
         for ctrl in controls
             ctrl.Visible := name = label
         button := app["groupButtons"][name]
-        button.Opt("Background" (name = label ? "68574F" : "393C42"))
+        StudioColor(button, name = label ? "68574F" : "393C42", "F3F0EB")
         DllCall("RedrawWindow", "Ptr", button.Hwnd, "Ptr", 0, "Ptr", 0, "UInt", 0x105)
     }
 }

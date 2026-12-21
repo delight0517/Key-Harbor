@@ -96,7 +96,7 @@ internal static class Setup {
     static void Register() {
         using (var key = Registry.CurrentUser.CreateSubKey(RegistryPath)) {
             key.SetValue("DisplayName", "Key Harbor");
-            key.SetValue("DisplayVersion", "0.4.0");
+            key.SetValue("DisplayVersion", "0.4.1");
             key.SetValue("InstallLocation", Root);
             key.SetValue("UninstallString", "\"" + Path.Combine(Root, "Uninstall.exe") + "\" --uninstall");
             key.SetValue("NoModify", 1, RegistryValueKind.DWord);
@@ -165,7 +165,7 @@ internal static class Setup {
             if (args.Length > 0 && args[0] == "--verify") {
                 using (var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("KeyHarborPayload.zip"))
                 using (var zip = new ZipArchive(stream, ZipArchiveMode.Read)) {
-                    foreach (string required in new[] { "KeyHarbor.exe", "app/Mapper.ahk", "app/AgentBridge.ahk", "app/KeyHarborMcp.exe", "app/AutoHotkey64.exe",
+                    foreach (string required in new[] { "KeyHarbor.exe", "app/Mapper.ahk", "app/AgentBridge.ahk", "app/StudioInteraction.ahk", "app/KeyHarborMcp.exe", "app/AutoHotkey64.exe",
                         "app/CheckUpdate.ps1", "app/Update.ps1", "app/UpdateConfig.ini", "app/COPYING-AutoHotkey-GPL-2.0.txt" }) {
                         bool found = false;
                         foreach (var entry in zip.Entries)

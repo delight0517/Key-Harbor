@@ -395,6 +395,7 @@ ActionLabel(dst) {
 #Include HarborMapping.ahk
 #Include MouseReverse.ahk
 #Include AgentBridge.ahk
+#Include StudioInteraction.ahk
 #Include VisualUI.ahk
 UpdateProfiles() {
     global app

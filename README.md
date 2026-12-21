@@ -1,0 +1,78 @@
+# Key Harbor
+
+Windows keyboard mapping and mouse scrolling utility built with AutoHotkey v2.
+Configure mapping profiles, keyboard layers, Korean IME switching and vertical
+or horizontal wheel reversal. Global mapping works without an Interception
+driver. Device-specific mapping requires optional external components.
+
+[한국어 안내](#한국어)
+
+## Run from source
+
+1. Install [AutoHotkey v2](https://www.autohotkey.com/) for Windows.
+2. Run `app/Mapper.ahk` with AutoHotkey v2. Select a profile and start mapping.
+3. Settings and profiles are stored under `%LOCALAPPDATA%\KeyHarbor`.
+
+For optional device-specific mapping, obtain the appropriate licenses first.
+The wrapper source is included. Place the separately licensed binaries in `app/Lib`,
+including
+`AutoHotInterception.dll` and `x64/interception.dll`. Install the driver
+separately according to upstream instructions. Review [third-party terms](THIRD_PARTY.md).
+
+## Build and test
+
+On Windows x64, install .NET Framework 4.8 and Windows PowerShell. Supply a
+locally installed AutoHotkey v2 x64 executable to build a local installer.
+
+```powershell
+./packaging/Build.ps1 -AutoHotkeyExe "C:\path\to\AutoHotkey64.exe"
+./tests/Test.ps1 -AutoHotkeyExe "C:\path\to\AutoHotkey64.exe"
+```
+
+Builds are unsigned by default and are for local testing. The installer is
+written to `artifacts/KeyHarbor-Setup.exe`. Review redistribution obligations
+before publishing any binary. Test actual input, IME and installation on a
+separate Windows test machine.
+
+## Updates
+
+Updates are disabled until a release repository and signing certificate
+thumbprint are configured. For a signed release, supply
+`-ReleaseRepo OWNER/REPO -SigningThumbprint THUMBPRINT -SignTool PATH` to the
+build script and optionally `-TimestampUrl URL`. Publish a version tag such
+as `v0.3.1` with a signed `KeyHarbor-Setup.exe`. Update the application
+version and certificate pin when appropriate. The updater checks the
+Authenticode signature and pinned certificate before installation.
+
+## License
+
+Original code is MIT licensed. See [LICENSE](LICENSE) and
+[THIRD_PARTY.md](THIRD_PARTY.md) for external component terms.
+
+## 한국어
+
+Key Harbor는 Windows 키 매핑과 마우스 스크롤 유틸리티입니다. 프로필,
+키보드 레이어, 한글 IME 전환, 세로·가로 휠 반전을 지원합니다. 전역 매핑은
+Interception 없이 사용할 수 있습니다. 장치별 매핑에는 별도 구성 요소가 필요합니다.
+
+### 설치와 실행
+
+Windows에 AutoHotkey v2를 설치하고 `app/Mapper.ahk`를 실행하세요.
+프로필과 설정은 `%LOCALAPPDATA%\KeyHarbor`에 저장됩니다.
+장치별 매핑은 라이선스를 확인한 후 AutoHotInterception의 v2 래퍼와
+의존 파일을 `app/Lib`에 배치하고 드라이버를 별도로 설치하세요.
+필요한 파일은 위 영문 안내를 참고하세요.
+
+### 빌드와 테스트
+
+Windows x64, .NET Framework 4.8, Windows PowerShell이 필요합니다.
+위의 빌드 및 테스트 명령에 로컬 AutoHotkey v2 x64 실행 파일 경로를 넣으세요.
+기본 빌드는 서명되지 않은 로컬 테스트용입니다. 실제 입력, IME, 설치와
+제거는 별도 Windows 테스트 환경에서 확인하세요.
+
+### 업데이트와 라이선스
+
+자동 업데이트는 저장소와 서명 인증서 지문을 설정해야 활성화됩니다.
+영문 안내의 빌드 옵션으로 서명하고 버전 태그와 서명된 설치 파일을
+GitHub 릴리스에 게시하세요. 업데이트 시 서명과 지문을 확인합니다.
+자체 코드는 MIT이며 외부 구성 요소는 [별도 라이선스](THIRD_PARTY.md)를 따릅니다.

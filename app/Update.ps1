@@ -43,7 +43,7 @@ try {
     if ((Ask '서명을 확인했습니다. 앱을 닫고 설치할까요?') -ne 'Yes') { exit 0 }
     $process = Get-Process -Id $AppPid -ErrorAction SilentlyContinue
     if ($process) {
-        [HarborWindow]::PostMessage([IntPtr]$Hwnd, 0x10, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null
+        [HarborWindow]::PostMessage([IntPtr]$Hwnd, 0x8051, [IntPtr]$AppPid, [IntPtr]::Zero) | Out-Null
         if (!$process.WaitForExit(60000)) { throw '앱이 종료되지 않아 업데이트를 중단했습니다.' }
     }
     $setup = Start-Process -FilePath $exe -ArgumentList '--update' -Wait -PassThru

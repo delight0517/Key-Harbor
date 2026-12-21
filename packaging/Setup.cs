@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using System.Windows.Forms;
 using Microsoft.Win32;
@@ -42,12 +43,15 @@ internal static class Setup {
             if (!Regex.IsMatch(name, @"^KeyHarbor(?:\.(?:backup|stage)-[0-9a-f]{32}|-\d+\.\d+\.\d+)$", RegexOptions.IgnoreCase)) continue;
             if (IsOwnedDirectory(path)) {
                 try { DeleteOwnedDirectory(path); }
-                catch (IOException) { Say("이전 설치 폴더를 정리하지 못했습니다. 앱을 닫은 후 다시 설치하세요.\n" + path); }
-                catch (UnauthorizedAccessException) { Say("이전 설치 폴더에 접근할 수 없습니다.\n" + path); }
+                catch (IOException e) { Log(e.Message + " " + path); }
+                catch (UnauthorizedAccessException e) { Log(e.Message + " " + path); }
             }
         }
     }
     static void Say(string message) { MessageBox.Show(message, "Key Harbor", MessageBoxButtons.OK, MessageBoxIcon.Information); }
+    static void Log(string message) {
+        try { File.AppendAllText(Path.Combine(Path.GetTempPath(), "KeyHarborInstall.log"), DateTime.Now.ToString("s") + " " + message + Environment.NewLine); } catch { }
+    }
     static bool Confirm(string message) { return MessageBox.Show(message, "Key Harbor", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes; }
     static bool InstallOptions(out bool desktop) {
         desktop = false;
@@ -71,12 +75,39 @@ internal static class Setup {
         }
     }
     static bool Running() {
+        // The launcher exits after starting the mapping process.
+        try {
+            using (var mutex = System.Threading.Mutex.OpenExisting(@"Local\KeyHarbor.Main." + Environment.UserName))
+                return true;
+        } catch (System.Threading.WaitHandleCannotBeOpenedException) { }
         foreach (var p in Process.GetProcessesByName("KeyHarbor")) {
             try {
                 if (String.Equals(p.MainModule.FileName, Path.Combine(Root, "KeyHarbor.exe"), StringComparison.OrdinalIgnoreCase)) return true;
             } catch { } finally { p.Dispose(); }
         }
         return false;
+    }
+    delegate bool WindowVisitor(IntPtr hwnd, IntPtr data);
+    [DllImport("user32.dll")] static extern bool EnumWindows(WindowVisitor visitor, IntPtr data);
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
+    [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern IntPtr GetProp(IntPtr hwnd, string name);
+    [DllImport("user32.dll")] static extern bool PostMessage(IntPtr hwnd, uint message, IntPtr wparam, IntPtr lparam);
+    static void RequestInstalledExit() {
+        string expected = Path.Combine(Root, @"app\AutoHotkey64.exe");
+        EnumWindows(delegate(IntPtr hwnd, IntPtr data) {
+            if (GetProp(hwnd, "KeyHarbor.MainWindow") == IntPtr.Zero) return true;
+            uint pid;
+            GetWindowThreadProcessId(hwnd, out pid);
+            try {
+                using (var process = Process.GetProcessById((int)pid)) {
+                    if (!String.Equals(process.MainModule.FileName, expected, StringComparison.OrdinalIgnoreCase)) return true;
+                    bool modern = GetProp(hwnd, "KeyHarbor.Modern") != IntPtr.Zero;
+                    PostMessage(hwnd, modern ? 0x8051u : 0x10u, modern ? new IntPtr((long)pid) : IntPtr.Zero, IntPtr.Zero);
+                }
+            } catch (InvalidOperationException) { }
+            catch (System.ComponentModel.Win32Exception) { }
+            return true;
+        }, IntPtr.Zero);
     }
     static string DesktopLink() {
         return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "Key Harbor.lnk");
@@ -183,7 +214,7 @@ internal static class Setup {
             if (args.Length > 0 && args[0] == "--verify") {
                 using (var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("KeyHarborPayload.zip"))
                 using (var zip = new ZipArchive(stream, ZipArchiveMode.Read)) {
-                    foreach (string required in new[] { "KeyHarbor.exe", "app/Mapper.ahk", "app/AgentBridge.ahk", "app/StudioInteraction.ahk", "app/KeyHarborMcp.exe", "app/AutoHotkey64.exe",
+                    foreach (string required in new[] { "KeyHarbor.exe", "app/Mapper.ahk", "app/AgentBridge.ahk", "app/StudioInteraction.ahk", "app/KeyHarborMcp.exe", "app/KeyHarborStudio.exe", "app/AutoHotkey64.exe",
                         "app/CheckUpdate.ps1", "app/Update.ps1", "app/UpdateConfig.ini", "app/COPYING-AutoHotkey-GPL-2.0.txt" }) {
                         bool found = false;
                         foreach (var entry in zip.Entries)
@@ -195,9 +226,16 @@ internal static class Setup {
             }
             if (args.Length >= 2 && args[0] == "--remove") Remove(Int32.Parse(args[1]));
             else if (args.Length > 0 && args[0] == "--uninstall") Uninstall();
-            else Install(args.Length > 0 && args[0] == "--update", args.Length > 0 && args[0] == "--install-silent");
+            else {
+                if (args.Length > 0 && args[0] == "--update-running") RequestInstalledExit();
+                Install(args.Length > 0 && (args[0] == "--update" || args[0] == "--update-running"), args.Length > 0 && args[0] == "--install-silent");
+            }
             return 0;
         } catch (Exception ex) {
+            if (args.Length > 0 && args[0] == "--update-running") {
+                Log(ex.ToString());
+                return 1;
+            }
             MessageBox.Show(ex.Message, "Key Harbor", MessageBoxButtons.OK, MessageBoxIcon.Error);
             return 1;
         }

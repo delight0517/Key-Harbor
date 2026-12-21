@@ -12,35 +12,58 @@ WheelTransformEnabled(horizontal := false) {
 
 #Include WheelMath.ahk
 
-TransformWheel(direction, delta := 120) {
-    global app
-    static remainder := Map()
-    horizontal := direction = "Left" || direction = "Right"
-    reverse := horizontal ? app["mouseReverseHorizontal"] : app["mouseReverse"]
-    opposite := Map("Up","Down","Down","Up","Left","Right","Right","Left")
-    ; Keep fractional wheel notches between events, separately for each direction.
-    key := direction ":" app["scrollSpeed"] ":" reverse
-    pending := remainder.Has(key) ? remainder[key] : 0
-    ticks := ScaleWheelDelta(delta, app["scrollSpeed"], &pending)
-    remainder[key] := pending
-    if ticks
-        SendEvent("{Blind}{Wheel" (reverse ? opposite[direction] : direction) " " ticks "}")
-}
 
+; The low-level hook preserves high-resolution wheel deltas and marks its own
+; injected events so they pass through without being transformed again.
+StartWheelHook() {
+    global app
+    app["wheelRemainders"] := Map("v",0,"h",0)
+    app["wheelCallback"] := CallbackCreate(WheelHook, "Fast", 3)
+    app["wheelHook"] := DllCall("SetWindowsHookExW", "Int", 14, "Ptr", app["wheelCallback"], "Ptr", DllCall("GetModuleHandleW", "Ptr", 0, "Ptr"), "UInt", 0, "Ptr")
+    if !app["wheelHook"] {
+        CallbackFree(app["wheelCallback"])
+        app.Delete("wheelCallback")
+        return false
+    }
+    return true
+}
+StopWheelHook() {
+    global app
+    if app.Has("wheelHook") && app["wheelHook"]
+        DllCall("UnhookWindowsHookEx", "Ptr", app["wheelHook"])
+    if app.Has("wheelCallback")
+        CallbackFree(app["wheelCallback"])
+}
+WheelHook(code, message, data) {
+    global app
+    if code = 0 && (message = 0x20A || message = 0x20E) {
+        extra := NumGet(data, A_PtrSize = 8 ? 24 : 20, "UPtr")
+        if extra != 0x4B484252 {
+            horizontal := message = 0x20E
+            reverse := horizontal ? app["mouseReverseHorizontal"] : app["mouseReverse"]
+            speed := app["scrollSpeed"]
+            if reverse || speed != 100 {
+                delta := NumGet(data, 10, "Short")
+                axis := horizontal ? "h" : "v"
+                remainder := app["wheelRemainders"][axis]
+                output := ScaleWheelRaw(delta, speed, &remainder)
+                app["wheelRemainders"][axis] := remainder
+                if output {
+                    if reverse
+                        output := -output
+                    DllCall("mouse_event", "UInt", horizontal ? 0x1000 : 0x800, "UInt", 0, "UInt", 0, "UInt", output, "UPtr", 0x4B484252)
+                }
+                return 1
+            }
+        }
+    }
+    return DllCall("CallNextHookEx", "Ptr", 0, "Int", code, "UPtr", message, "Ptr", data, "Ptr")
+}
 UpdateMouseButton() {
     global app
     if app.Has("mouseButton")
         app["mouseButton"].Text := "스크롤 · " app["scrollSpeed"] "%"
 }
-
 MouseSettings(*) {
     ShowDevicePage("mouse")
 }
-
-#HotIf WheelTransformEnabled()
-$*WheelUp::TransformWheel("Up", A_EventInfo)
-$*WheelDown::TransformWheel("Down", A_EventInfo)
-#HotIf WheelTransformEnabled(true)
-$*WheelLeft::TransformWheel("Left", A_EventInfo)
-$*WheelRight::TransformWheel("Right", A_EventInfo)
-#HotIf

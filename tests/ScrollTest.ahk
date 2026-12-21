@@ -17,6 +17,11 @@ try {
     r := 0
     AssertWheel(ScaleWheelDelta(30, 100, &r) = 0, "high resolution")
     AssertWheel(ScaleWheelDelta(90, 100, &r) = 1 && r = 0, "high resolution accumulation")
+    r := 0
+    AssertWheel(ScaleWheelRaw(120, 100, &r) = 120 && r = 0, "raw normal")
+    AssertWheel(ScaleWheelRaw(-30, 25, &r) = -7 && r = -50, "raw negative")
+    AssertWheel(ScaleWheelRaw(-30, 25, &r) = -8 && r = 0, "raw accumulation")
+    AssertWheel(ScaleWheelRaw(30, 200, &r) = 60 && r = 0, "raw high resolution")
     FileAppend("Scroll tests passed\n", "*")
     ExitApp(0)
 } catch as e {

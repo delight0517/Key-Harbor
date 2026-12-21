@@ -13,15 +13,24 @@ if !A_Args.Length {
     if !harborMainMutex
         ExitApp(1)
     if mutexError = 183 {
+        previousHidden := A_DetectHiddenWindows
+        DetectHiddenWindows(true)
         Loop 20 {
             for hwnd in WinGetList("ahk_class AutoHotkeyGUI") {
                 if DllCall("GetPropW", "Ptr", hwnd, "Str", "KeyHarbor.MainWindow", "Ptr") {
-                    try WinActivate("ahk_id " hwnd)
+                    if DllCall("GetPropW", "Ptr", hwnd, "Str", "KeyHarbor.Modern", "Ptr")
+                        PostMessage(0x8052, 0, 0, , "ahk_id " hwnd)
+                    else {
+                        DllCall("ShowWindow", "Ptr", hwnd, "Int", 9)
+                        try WinActivate("ahk_id " hwnd)
+                    }
+                    DetectHiddenWindows(previousHidden)
                     ExitApp()
                 }
             }
             Sleep(100)
         }
+        DetectHiddenWindows(previousHidden)
         ExitApp()
     }
 }
@@ -95,7 +104,7 @@ if A_Args.Length && A_Args[1] = "--probe" {
     ProbeDriver()
     ExitApp()
 }
-if A_Args.Length && (A_Args[1] = "--preview" || A_Args[1] = "--smoke-test" || A_Args[1] = "--mapping-test")
+if A_Args.Length && (A_Args[1] = "--preview" || A_Args[1] = "--smoke-test" || A_Args[1] = "--mapping-test" || A_Args[1] = "--background-test")
     app["demo"] := true
 LoadProfiles()
 if app["demo"] {
@@ -103,6 +112,16 @@ if app["demo"] {
     app["selected"] := "A:preview"
 }
 BuildUI()
+if !A_Args.Length {
+    A_TrayMenu.Delete()
+    A_TrayMenu.Add("Key Harbor 열기", ShowStudio)
+    A_TrayMenu.Add()
+    A_TrayMenu.Add("Key Harbor 완전 종료", ExitHarbor)
+    A_TrayMenu.Default := "Key Harbor 열기"
+    A_TrayMenu.ClickCount := 1
+    OnMessage(0x8051, UpdateExitRequest)
+    OnMessage(0x8052, (*) => ShowStudio())
+}
 if harborMainMutex
     DllCall("SetPropW", "Ptr", app["gui"].Hwnd, "Str", "KeyHarbor.MainWindow", "Ptr", 1)
 if agentTest
@@ -111,9 +130,18 @@ if !app["demo"]
     RegisterRaw()
 RefreshDevices()
 OnExit(Shutdown)
+if !A_Args.Length || agentTest {
+    if !StartWheelHook()
+        SetNotice("마우스 반전을 시작하지 못했습니다. 앱을 다시 실행하세요.")
+}
 if !app["demo"] && (!A_Args.Length || agentTest)
-    SetTimer(ProcessAgentRequests, 400)
+    SetTimer(ProcessAgentRequests, 1000)
 if !A_Args.Length {
+    if FileExist(A_ScriptDir "\KeyHarborStudio.exe") {
+        DllCall("SetPropW", "Ptr", app["gui"].Hwnd, "Str", "KeyHarbor.Modern", "Ptr", 1)
+        app["gui"].Hide()
+        ShowStudio()
+    }
     StartUpdateChecks()
     if IniRead(HarborData "\Settings.ini", "Mapping", "AutoStart", "0") = "1"
         SetTimer(AgentAutoStart, -150)
@@ -133,7 +161,31 @@ if A_Args.Length && A_Args[1] = "--update-test"
     SetTimer(UpdateButtonTest, -100)
 if A_Args.Length && A_Args[1] = "--device-page-test"
     SetTimer(DevicePageTest, -100)
+if A_Args.Length && A_Args[1] = "--background-test"
+    SetTimer(BackgroundTest, -100)
 return
+
+BackgroundTest() {
+    global app
+    try {
+        app["dryEvents"] := []
+        app["mouseReverse"] := true
+        ; Exercise window lifecycle without registering system-wide test hotkeys.
+        app["mode"] := "global"
+        CloseStudio()
+        AssertTest(!DllCall("IsWindowVisible", "Ptr", app["gui"].Hwnd), "window hidden")
+        AssertTest(app["mode"] = "global" && WheelTransformEnabled(), "background mapping and wheel")
+        ShowStudio()
+        AssertTest(DllCall("IsWindowVisible", "Ptr", app["gui"].Hwnd), "window restored")
+        AssertTest(app["mode"] = "global" && app["mouseReverse"], "settings retained")
+        app["mode"] := "off"
+        FileAppend("Background lifecycle test passed`n", "*")
+        ExitApp(0)
+    } catch as e {
+        FileAppend("Background lifecycle test failed: " e.Message "`n", "*")
+        ExitApp(1)
+    }
+}
 
 DevicePageTest() {
     global app
@@ -1230,11 +1282,17 @@ StopMode() {
 }
 Shutdown(*) {
     global app
+    StopWheelHook()
     StopMode()
-    if app["dirty"] {
+    if app["dirty"] && !(A_Args.Length && InStr(A_Args[1], "-test")) {
         if MsgBox("저장하지 않은 변경 사항이 있습니다. 저장할까요?", "종료", "YesNo") = "Yes"
             SaveProfile()
     }
+}
+UpdateExitRequest(wParam, lParam, msg, hwnd) {
+    global app
+    if hwnd = app["gui"].Hwnd && wParam = DllCall("GetCurrentProcessId", "UInt")
+        ExitHarbor()
 }
 AssertTest(condition, message) {
     if !condition

@@ -61,6 +61,8 @@ try {
     Copy-Item -LiteralPath $AutoHotkeyExe -Destination (Join-Path $stage 'app\AutoHotkey64.exe')
     Copy-Item (Join-Path $root 'COPYING-AutoHotkey-GPL-2.0.txt') (Join-Path $stage 'app\COPYING-AutoHotkey-GPL-2.0.txt')
     Run-Tool $csc @('/nologo','/codepage:65001','/target:exe','/platform:x64',"/out:$(Join-Path $stage 'app\KeyHarborMcp.exe')",'/reference:System.Web.Extensions.dll',(Join-Path $root 'mcp\KeyHarborMcp.cs'))
+    $wpf = Join-Path (Split-Path $csc -Parent) 'WPF'
+    Run-Tool $csc @('/nologo','/codepage:65001','/target:winexe','/platform:x64',"/lib:$wpf","/out:$(Join-Path $stage 'app\KeyHarborStudio.exe')","/win32icon:$(Join-Path $root 'app\KeyHarbor.ico')",'/reference:PresentationCore.dll','/reference:PresentationFramework.dll','/reference:WindowsBase.dll','/reference:System.Xaml.dll',(Join-Path $PSScriptRoot 'Studio.cs'))
     $config = Join-Path $stage 'app\UpdateConfig.ini'
     $configuredRepo = if ($ReleaseRepo) { $ReleaseRepo } else { 'delight0517/Key-Harbor' }
     @('[Release]',"Repo=$configuredRepo","SignerThumbprint=$SigningThumbprint") | Set-Content -Encoding ASCII $config

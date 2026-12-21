@@ -130,11 +130,15 @@
     }
     BuildMousePage(g)
     app["devicePage"] := "keyboard"
-    g.Show("w1028 h800")
+    if !A_Args.Length && FileExist(A_ScriptDir "\KeyHarborStudio.exe")
+        g.Show("Hide w1028 h800")
+    else
+        g.Show("w1028 h800")
     UpdateProfiles()
     RefreshRules()
     UpdateMouseButton()
-    StartStudioInteraction()
+    if A_Args.Length || !FileExist(A_ScriptDir "\KeyHarborStudio.exe")
+        StartStudioInteraction()
 }
 BuildMousePage(g) {
     global app
@@ -252,12 +256,30 @@ SaveMousePage(*) {
     app["mouseReverseHorizontal"] := app["mouseDraftH"]
     IniWrite(app["mouseReverse"], HarborData "\Settings.ini", "Mouse", "ReverseVertical")
     IniWrite(app["mouseReverseHorizontal"], HarborData "\Settings.ini", "Mouse", "ReverseHorizontal")
+    if app.Has("wheelRemainders")
+        app["wheelRemainders"]["v"] := 0, app["wheelRemainders"]["h"] := 0
     UpdateMouseButton()
     SetNotice("마우스 설정을 저장했습니다.")
 }
 CloseStudio(*) {
-    if CanChange()
-        ExitApp()
+    global app
+    app["gui"].Hide()
+}
+ShowStudio(*) {
+    global app
+    if FileExist(A_ScriptDir "\KeyHarborStudio.exe") {
+        try {
+            Run('"' A_ScriptDir '\KeyHarborStudio.exe" ' DllCall("GetCurrentProcessId", "UInt"))
+            return
+        } catch as e {
+            SetNotice("새 화면을 열지 못했습니다. 기본 편집기를 표시합니다.")
+        }
+    }
+    app["gui"].Show()
+    WinActivate("ahk_id " app["gui"].Hwnd)
+}
+ExitHarbor(*) {
+    ExitApp()
 }
 RenderKeyboardLayout(*) {
     global app

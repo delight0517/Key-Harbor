@@ -17,8 +17,7 @@ internal static class Launcher {
             start.WorkingDirectory = app;
             start.UseShellExecute = false;
             using (Process child = Process.Start(start)) {
-                child.WaitForExit();
-                return child.ExitCode;
+                return 0;
             }
         } catch (Exception ex) {
             MessageBox.Show(ex.Message, "Key Harbor", MessageBoxButtons.OK, MessageBoxIcon.Error);

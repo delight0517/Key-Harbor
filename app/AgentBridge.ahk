@@ -55,6 +55,36 @@ AgentDispatch(file, out) {
     global app, HarborData
     op := AgentValue(file, "Operation")
     id := AgentValue(file, "Profile", app["profile"])
+    if op = "ui_state" {
+        text := "[Result]`nProfile=" app["profile"] "`nMappingMode=" app["mode"] "`nVertical=" app["mouseReverse"] "`nHorizontal=" app["mouseReverseHorizontal"] "`nSpeed=" app["scrollSpeed"] "`nWheelActive=" (app.Has("wheelHook") && app["wheelHook"] ? 1 : 0) "`n"
+        for id, p in app["profiles"]
+            text .= "[Profile:" id "]`nName=" AgentClean(p["name"]) "`nUser=" AgentClean(p["user"]) "`n"
+        text .= "[Keys]`n"
+        for code, label in app["keys"]
+            text .= code "=" AgentClean(label) "`n"
+        text .= "[Rules]`n"
+        for src, dst in app["template"]
+            text .= src "=" dst "`n"
+        FileAppend(text, out, "UTF-16-RAW")
+        return
+    }
+    if op = "ui_mouse" {
+        v := AgentValue(file, "Vertical"), h := AgentValue(file, "Horizontal"), speed := AgentValue(file, "Speed")
+        if (v != "0" && v != "1") || (h != "0" && h != "1") || !IsNumber(speed) || Integer(speed) < 25 || Integer(speed) > 200
+            throw Error("Invalid mouse settings")
+        IniWrite(v, HarborData "\\Settings.ini", "Mouse", "ReverseVertical")
+        IniWrite(h, HarborData "\\Settings.ini", "Mouse", "ReverseHorizontal")
+        IniWrite(Integer(speed), HarborData "\\Settings.ini", "Mouse", "ScrollSpeed")
+        app["mouseReverse"] := Integer(v), app["mouseReverseHorizontal"] := Integer(h), app["scrollSpeed"] := Integer(speed)
+        if app.Has("wheelRemainders")
+            app["wheelRemainders"]["v"] := 0, app["wheelRemainders"]["h"] := 0
+        UpdateMouseButton()
+        return
+    }
+    if op = "ui_exit" {
+        SetTimer(ExitHarbor, -300)
+        return
+    }
     if op = "status" {
         IniWrite(app["profile"], out, "Result", "Profile")
         IniWrite(app["mode"], out, "Result", "MappingMode")

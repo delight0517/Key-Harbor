@@ -6,4 +6,10 @@ ScaleWheelDelta(delta, speed, &remainder) {
     remainder := Mod(total, 12000)
     return ticks
 }
+ScaleWheelRaw(delta, speed, &remainder) {
+    scaled := delta * speed + remainder
+    output := scaled < 0 ? -Floor(-scaled / 100) : Floor(scaled / 100)
+    remainder := scaled - output * 100
+    return output
+}
 

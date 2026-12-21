@@ -1,4 +1,4 @@
-; Owner-drawn native buttons keep text and interaction independent of static-control repainting.
+﻿; Owner-drawn native buttons keep text and interaction independent of static-control repainting.
 StudioControl(g, options, label, bg, fg, panel, callback) {
     global studioStyles
     ctrl := g.AddButton(options, label)
@@ -219,4 +219,84 @@ StudioDragTick(*) {
         if hover
             DllCall("InvalidateRect", "Ptr", hover, "Ptr", 0, "Int", false)
     }
+}
+
+; A short-lived, system-wide InputHook suppresses the captured keys while the
+; editor is focused. Raw Input alone cannot suppress physical input.
+ArmVisualCapture(source) {
+    global app
+    StopMode()
+    if app["devicePage"] != "keyboard" || !WinActive("ahk_id " app["gui"].Hwnd)
+        return
+    capture := Map("source",source,"down",Map(),"result","","cancel",false)
+    hook := InputHook("L0")
+    hook.KeyOpt("{All}", "NS")
+    hook.OnKeyDown := VisualCaptureDown
+    hook.OnKeyUp := VisualCaptureUp
+    app["visualCapture"] := capture
+    app["visualHook"] := hook
+    hook.Start()
+    SetTimer(VisualCaptureFocus, 50)
+    SetNotice("키를 드래그하거나 실제 키를 누르세요 · Esc 취소")
+}
+
+VisualCaptureStep(capture, code, pressed) {
+    down := capture["down"]
+    if pressed {
+        if down.Has(code)
+            return
+        if code = "01" {
+            capture["cancel"] := true
+            down[code] := true
+            return
+        }
+        hasNonModifier := false
+        for held in down
+            if !IsMod(held)
+                hasNonModifier := true
+        if !hasNonModifier
+            capture["result"] := Chord(code, down)
+        down[code] := true
+    } else if down.Has(code)
+        down.Delete(code)
+}
+
+VisualCaptureDown(hook, vk, sc) {
+    global app
+    if !app.Has("visualCapture") || !sc
+        return
+    VisualCaptureStep(app["visualCapture"], Hex(sc), true)
+}
+
+VisualCaptureUp(hook, vk, sc) {
+    global app
+    if !app.Has("visualCapture") || !sc
+        return
+    capture := app["visualCapture"]
+    VisualCaptureStep(capture, Hex(sc), false)
+    if !capture["down"].Count {
+        source := capture["source"], result := capture["result"], cancelled := capture["cancel"]
+        StopVisualCapture()
+        if !cancelled && result != ""
+            ApplyVisualAction(source, result)
+        else
+            SetNotice("키 감지를 취소했습니다.")
+    }
+}
+
+VisualCaptureFocus() {
+    global app
+    if !app.Has("visualCapture") || !WinActive("ahk_id " app["gui"].Hwnd) || app["devicePage"] != "keyboard"
+        StopVisualCapture()
+}
+
+StopVisualCapture() {
+    global app
+    SetTimer(VisualCaptureFocus, 0)
+    if app.Has("visualHook") {
+        app["visualHook"].Stop()
+        app.Delete("visualHook")
+    }
+    if app.Has("visualCapture")
+        app.Delete("visualCapture")
 }

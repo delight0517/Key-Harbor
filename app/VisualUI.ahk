@@ -170,6 +170,7 @@ BuildMousePage(g) {
 }
 ShowDevicePage(page) {
     global app
+    StopVisualCapture()
     if app["devicePage"] = page
         return
     if page = "mouse" {
@@ -364,8 +365,10 @@ VisualKeyName(code) {
 }
 VisualSelect(code, *) {
     global app
+    StopVisualCapture()
     app["visualSelected"] := code
     PaintKeyboard()
+    ArmVisualCapture(code)
 }
 PaintKeyboard() {
     global app
@@ -386,6 +389,7 @@ PaintKeyboard() {
 }
 ApplyVisualAction(code, dst) {
     global app
+    StopVisualCapture()
     StopMode()
     app["visualSelected"] := code
     VisualRules()[code] := dst
@@ -395,6 +399,7 @@ ApplyVisualAction(code, dst) {
 }
 RestoreVisual(*) {
     global app
+    StopVisualCapture()
     StopMode()
     code := app["visualSelected"]
     rules := VisualRules()

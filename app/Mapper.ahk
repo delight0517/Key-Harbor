@@ -357,7 +357,8 @@ ValidSource(src) {
         return false
     return true
 }
-ValidAction(dst) => dst = "HANGUL" || dst = "START" || dst = "BLOCK" || RegExMatch(dst, "^[0-9A-F]{2,3}$")
+ValidAction(dst) => dst = "HANGUL" || dst = "START" || dst = "BLOCK" || ValidSource(dst)
+LastActionKey(dst) => SubStr(dst, InStr(dst, "+", , -1) + 1)
 Hex(code) => Format("{:02X}", code)
 IsMod(code) => code = "1D" || code = "11D" || code = "38" || code = "138" || code = "2A" || code = "36" || code = "15B" || code = "15C"
 Chord(code, down) {
@@ -902,6 +903,10 @@ ToggleMapping(*) {
             } else
                 ahiCount += 1
         }
+        if app["selected"] != "" && rawCount && app["devices"].Count > 1 && !ahiCount {
+            SetNotice("여러 장치의 서로 다른 규칙은 Interception이 필요합니다. 전역 적용은 가상 키보드를 선택하세요.")
+            return
+        }
         if app["selected"] = "" || (rawCount && !ahiCount) || !app["devices"].Count {
             if !app["globalCapsAllowed"] {
                 if MsgBox("전역 매핑은 모든 키보드에 적용됩니다. 지금 허용할까요?", "전역 매핑 허용", "YesNo Icon!") != "Yes" {
@@ -1058,8 +1063,8 @@ ActiveEvent(id, code, state) {
         if down.Has(key) {
             if routes.Has(key) {
                 dst := routes[key]
-                if IsKeyAction(dst) && !IsMod(dst)
-                    SendScan(id, dst, 1)
+                if IsKeyAction(dst) && !IsMod(LastActionKey(dst))
+                    SendScan(id, LastActionKey(dst), 1)
             }
             return
         }
@@ -1094,6 +1099,11 @@ SendScan(id, dst, state) {
 }
 PressAction(id, dst) {
     global app
+    if InStr(dst, "+") {
+        for part in StrSplit(dst, "+")
+            PressAction(id, part)
+        return
+    }
     if dst = "HANGUL" {
         SendHangul()
         return
@@ -1110,6 +1120,12 @@ PressAction(id, dst) {
 }
 ReleaseAction(dst, allowStart, id := 0) {
     global app
+    if InStr(dst, "+") {
+        parts := StrSplit(dst, "+")
+        Loop parts.Length
+            ReleaseAction(parts[parts.Length - A_Index + 1], allowStart, id)
+        return
+    }
     if dst = "START" {
         if allowStart && id {
             SendScan(id, "15B", 1)
@@ -1131,6 +1147,7 @@ ReleaseAction(dst, allowStart, id := 0) {
 }
 StopMode() {
     global app
+    StopVisualCapture()
     mode := app["mode"]
     if mode = "global"
         StopGlobalMapping()
@@ -1224,6 +1241,13 @@ IntegrationTest() {
         ActiveEvent(1,0x38,0)
         ActiveEvent(1,0x1D,0)
         AssertTest(app["counts"].Count = 0 && fake.events[fake.events.Length][2] = 0x15B, "조합 키 해제")
+        one["rules"]["1E"] := "11D+30"
+        n := fake.events.Length
+        ActiveEvent(1, 0x1E, 1)
+        ActiveEvent(1, 0x1E, 0)
+        AssertTest(fake.events.Length = n+4 && fake.events[n+1][2] = 0x11D
+            && fake.events[n+2][2] = 0x30 && fake.events[n+3][3] = 0
+            && fake.events[n+4][2] = 0x11D && fake.events[n+4][3] = 0, "확장 수정키 조합 해제")
         ActiveEvent(1,0x3A,1)
         fake.handles[1] := "reassigned"
         before := fake.events.Length
@@ -1247,6 +1271,9 @@ SelfTest() {
     global app
     failures := 0
     tests := [
+        VisualCaptureTest(),
+        ValidAction("11D+30"),
+        LastActionKey("11D+30") = "30",
         ValidSource("3A"),
         ValidSource("38+15B"),
         !ValidSource("bad!"),
@@ -1349,3 +1376,21 @@ ImeSettings(*) {
 }
 ; Global emergency exit remains available through the normal keyboard hook.
 ^!F12::ExitApp()
+
+VisualCaptureTest() {
+    c := Map("source","1E","down",Map(),"result","","cancel",false)
+    VisualCaptureStep(c, "1D", true)
+    VisualCaptureStep(c, "11D", true)
+    ok := c["result"] = "1D+11D"
+    VisualCaptureStep(c, "1D", false)
+    VisualCaptureStep(c, "11D", false)
+    c := Map("source","1E","down",Map(),"result","","cancel",false)
+    VisualCaptureStep(c, "30", true)
+    VisualCaptureStep(c, "30", true)
+    VisualCaptureStep(c, "30", false)
+    ok := ok && c["result"] = "30" && !c["down"].Count
+    c := Map("source","1E","down",Map(),"result","","cancel",false)
+    VisualCaptureStep(c, "01", true)
+    VisualCaptureStep(c, "01", false)
+    return ok && c["cancel"] && !c["down"].Count
+}

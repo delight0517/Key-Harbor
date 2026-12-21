@@ -7,7 +7,7 @@ New-Item -ItemType Directory $scratch | Out-Null
 $previous = $env:LOCALAPPDATA
 try {
     $env:LOCALAPPDATA = $scratch
-    foreach ($mode in @('--self-test','--integration-test')) {
+    foreach ($mode in @('--self-test','--integration-test','--editor-test','--device-page-test','--mapping-test')) {
         $output = Join-Path $scratch 'stdout.txt'
         $errors = Join-Path $scratch 'stderr.txt'
         $p = Start-Process -FilePath $AutoHotkeyExe -ArgumentList @('/ErrorStdOut',('"' + (Join-Path $root 'app\Mapper.ahk') + '"'),$mode) -Wait -PassThru -RedirectStandardOutput $output -RedirectStandardError $errors

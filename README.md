@@ -29,6 +29,22 @@ The virtual profile stores the mapping locally. Starting global mapping
 applies it to connected keyboards after permission is granted. Per-device
 mapping requires the optional device components.
 
+Click a virtual key, then press and release a physical key to assign it as
+the output. Press Esc to cancel. Modifier combinations and extended scan codes
+are recorded. Clicking an action or dragging it onto a key also assigns it.
+Selecting a key pauses active mapping while editing. Capture uses a temporary
+keyboard hook while the editor is focused. Windows secure attention sequences
+and firmware-only Fn keys cannot be captured by this hook.
+
+Use **Device → Add** to keep separate rules for each keyboard in a profile.
+With AutoHotInterception and the Interception driver, starting mapping applies
+each device's rules to its resolved keyboard ID. Raw Input identifies devices
+for observation only and cannot block or replace their input. Global mapping
+uses a Windows keyboard hook and applies the selected rules to all keyboards.
+For global mapping select the virtual keyboard and explicitly allow it.
+Device-specific rules require distinct, resolvable Interception handles.
+The virtual keyboard and saved device rules remain editable while disconnected.
+
 For optional device-specific mapping, obtain the appropriate licenses first.
 The wrapper source is included. Place the separately licensed binaries in `app/Lib`,
 including

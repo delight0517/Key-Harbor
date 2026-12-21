@@ -86,6 +86,10 @@ MappingTest() {
         AssertTest(events[1][1] = "38" && events[1][2], "Win to Alt")
         AssertTest(events[3][1] = "1D" && events[3][2], "Alt to Ctrl")
         AssertTest(events[5][1] = "3B" && events[5][2] && !events[6][2], "layer output")
+        GlobalPress("11D+30"), GlobalRelease("11D+30")
+        AssertTest(events.Length = 10 && events[7][1] = "11D" && events[7][2]
+            && events[8][1] = "30" && events[8][2] && !events[9][2]
+            && events[10][1] = "11D" && !events[10][2], "global extended chord")
         FileAppend("Global mapping and layer tests passed`n", "*")
     } catch as e {
         FileAppend("Mapping test failed: " e.Message " at " e.Line "`n", "*")
@@ -98,6 +102,11 @@ MappingTest() {
 
 GlobalPress(dst) {
     global app
+    if InStr(dst, "+") {
+        for part in StrSplit(dst, "+")
+            GlobalPress(part)
+        return
+    }
     if dst = "HANGUL" {
         SendHangul()
         return
@@ -115,6 +124,12 @@ GlobalPress(dst) {
 
 GlobalRelease(dst, allowStart := true) {
     global app
+    if InStr(dst, "+") {
+        parts := StrSplit(dst, "+")
+        Loop parts.Length
+            GlobalRelease(parts[parts.Length - A_Index + 1], allowStart)
+        return
+    }
     if dst = "HANGUL" || dst = "BLOCK"
         return
     if dst = "START" {
@@ -148,8 +163,8 @@ GlobalKey(code, pressed, *) {
         if down.Has(code) {
             if routes.Has(code) {
                 dst := routes[code]
-                if IsKeyAction(dst) && !IsMod(dst)
-                    GlobalSend(dst, true)
+                if IsKeyAction(dst) && !IsMod(LastActionKey(dst))
+                    GlobalSend(LastActionKey(dst), true)
             }
             return
         }

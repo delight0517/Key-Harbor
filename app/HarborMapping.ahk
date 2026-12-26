@@ -130,7 +130,7 @@ GlobalRelease(dst, allowStart := true) {
             GlobalRelease(parts[parts.Length - A_Index + 1], allowStart)
         return
     }
-    if dst = "HANGUL" || dst = "BLOCK"
+    if dst = "HANGUL" || dst = "BLOCK" || dst = "CAPSTOGGLE"
         return
     if dst = "START" {
         if allowStart {
@@ -169,6 +169,12 @@ GlobalKey(code, pressed, *) {
             return
         }
         combo := Chord(code, down)
+        if code = "3A" && rules.Has("3A") && rules["3A"] = "HANGUL" && GetKeyState("Shift", "P") {
+            SetCapsLockState(!GetKeyState("CapsLock", "T"))
+            down[code] := true
+            routes[code] := "CAPSTOGGLE"
+            return
+        }
         if app["globalLayer"] && app["layer"].Has(code)
             dst := app["layer"][code]
         else if InStr(combo, "+") && rules.Has(combo) {

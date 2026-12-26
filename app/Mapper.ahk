@@ -1439,8 +1439,6 @@ GlobalCapsUp() {
 }
 SendHangul() {
     global app
-    if ToggleFocusedIme()
-        return
     switch app["imeMethod"] {
         case "RALT": SendInput("{RAlt}")
         case "SHIFTSPACE": SendInput("+{Space}")
